@@ -14,6 +14,7 @@
 #include <linux/thermal.h>
 #include <linux/kernel.h>
 #include <linux/gpio.h>
+#include <linux/pinctrl/consumer.h>
 #include <linux/fs.h>
 #include <linux/cdev.h>
 #include <linux/platform_device.h>
