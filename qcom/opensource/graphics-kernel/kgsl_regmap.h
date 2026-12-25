@@ -48,8 +48,8 @@ struct kgsl_regmap {
 	 * other regions are indexed from)
 	 */
 	struct resource *base;
-	/** @region: Array of regions for this regmap */
-	struct kgsl_regmap_region region[5];
+	/** @region: Array of regions for this regmap (du 6 vung cho gen7_2_0, gom isense_cntl) */
+	struct kgsl_regmap_region region[6];
 	/** @count: Number of active regions in @region */
 	int count;
 	/** @use_relaxed: To use relaxed variant of IO access API */

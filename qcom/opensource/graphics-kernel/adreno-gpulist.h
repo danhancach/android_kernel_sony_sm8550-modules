@@ -2251,6 +2251,8 @@ static const struct adreno_gen7_core adreno_gpu_core_gen7_2_0 = {
 		.gmem_size = 3 * SZ_1M,
 		.bus_width = 32,
 		.snapshot_size = SZ_8M,
+		/* 4 kenh LPDDR5X cho SM8550 de bat GMU_AB voting */
+		.num_ddr_channels = 4,
 	},
 	.gmu_fw_version = GMU_VERSION(4, 1, 0),
 	.sqefw_name = "a740_sqe.fw",
@@ -2288,6 +2290,8 @@ static const struct adreno_gen7_core adreno_gpu_core_gen7_2_1 = {
 		.gmem_size = 3 * SZ_1M,
 		.bus_width = 32,
 		.snapshot_size = SZ_8M,
+		/* 4 kenh LPDDR5X cho SM8550 de bat GMU_AB voting */
+		.num_ddr_channels = 4,
 	},
 	.gmu_fw_version = GMU_VERSION(4, 1, 0),
 	.sqefw_name = "a740_sqe.fw",

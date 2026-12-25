@@ -949,6 +949,10 @@ int gen7_start(struct adreno_device *adreno_dev)
 	} else {
 		/* Disable non-ubwc read reqs from passing write reqs */
 		kgsl_regrmw(device, GEN7_RB_CMP_DBG_ECO_CNTL, BIT(11), BIT(11));
+
+		/* Bat TP_UBWC_FLAG_HINT (0x40700) cho Adreno 740 khop V@0800.77 de pwrup_reglist giu nguyen sau IFPC/preemption */
+		if (adreno_is_gen7_2_x_family(adreno_dev))
+			kgsl_regwrite(device, GEN7_TPL1_DBG_ECO_CNTL1, 0x40700);
 	}
 
 	/* Enable GMU power counter 0 to count GPU busy */
