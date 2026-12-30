@@ -111,9 +111,15 @@ static const struct of_device_id cam_vfe_dt_match[] = {
 };
 MODULE_DEVICE_TABLE(of, cam_vfe_dt_match);
 
+/* Linux 6.12 platform_driver.remove tra ve void */
+static void cam_vfe_remove_compat(struct platform_device *pdev)
+{
+	cam_vfe_remove(pdev);
+}
+
 struct platform_driver cam_vfe_driver = {
 	.probe = cam_vfe_probe,
-	.remove = cam_vfe_remove,
+	.remove = cam_vfe_remove_compat,
 	.driver = {
 		.name = "cam_vfe",
 		.owner = THIS_MODULE,

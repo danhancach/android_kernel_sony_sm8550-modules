@@ -3190,7 +3190,7 @@ static int ipa_mpm_populate_smmu_info(struct platform_device *pdev)
 	cb->next_addr = cb->va_start;
 
 	if (dma_set_mask_and_coherent(ipa_mpm_ctx->dev_info.dev,
-		DMA_BIT_MASK(64))) {
+		U64_MAX)) {
 		IPA_MPM_ERR("setting DMA mask to 64 failed.\n");
 		return -EINVAL;
 	}

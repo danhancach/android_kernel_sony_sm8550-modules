@@ -1,0 +1,75 @@
+# SPDX-License-Identifier: GPL-2.0
+# Kbuild ngoai cho qcom/soc (KERNEL.PLATFORM.5.0) ghep voi kernel 6.12
+# Khong sua Makefile goc cua qcom/soc (Makefile kernel day du 6.11).
+
+QSOC_ROOT := $(abspath $(src))
+
+export LINUXINCLUDE := -I$(QSOC_ROOT)/include -I$(QSOC_ROOT)/include/uapi \
+	-I$(QSOC_ROOT)/arch/arm64/include $(LINUXINCLUDE) -I$(QSOC_ROOT)/include/linux \
+	-I$(srctree)
+
+# Nap danh sach config SSOT dung chung cho qcom/soc va external modules
+include $(QSOC_ROOT)/qsoc_configs.mk
+
+$(foreach c,$(QSOC_M_CONFIGS),$(eval export CONFIG_$(c) := m))
+$(foreach c,$(QSOC_Y_CONFIGS),$(eval export CONFIG_$(c) := y))
+
+subdir-ccflags-y += $(foreach c,$(QSOC_M_CONFIGS),-DCONFIG_$(c)_MODULE=1)
+subdir-ccflags-y += $(foreach c,$(QSOC_Y_CONFIGS),-DCONFIG_$(c)=1)
+subdir-ccflags-y += -DCONFIG_IPC_LOG_MINIDUMP_BUFFERS=16
+subdir-ccflags-y += -DCONFIG_QCOM_RPMH_TIMEOUT=5000
+subdir-ccflags-y += -DCONFIG_QCOM_WATCHDOG_BARK_TIME=11000
+subdir-ccflags-y += -DCONFIG_QCOM_WATCHDOG_PET_TIME=9360
+subdir-ccflags-y += -DCONFIG_PDR_INDICATION_NOTIF_TIMEOUT=3000
+subdir-ccflags-y += -DCONFIG_RPROC_SYSMON_NOTIF_TIMEOUT=10000
+subdir-ccflags-y += -DCONFIG_RPROC_SYSMON_SHUTDOWN_NOTIF_TIMEOUT=10000
+subdir-ccflags-y += -DCONFIG_RPROC_SSR_NOTIF_TIMEOUT=10000
+subdir-ccflags-y += -DCONFIG_QRTR_NODE_ID=1
+subdir-ccflags-y += -DCONFIG_QRTR_WAKEUP_MS=0
+
+obj-y += \
+	kernel/trace/ \
+	drivers/clk/qcom/ \
+	drivers/pinctrl/qcom/ \
+	drivers/interconnect/qcom/ \
+	drivers/regulator/ \
+	drivers/power/reset/ \
+	drivers/input/misc/ \
+	drivers/phy/qualcomm/ \
+	drivers/ufs/host/ \
+	drivers/usb/dwc3/ \
+	drivers/usb/phy/ \
+	drivers/usb/repeater/ \
+	drivers/usb/redriver/ \
+	drivers/spmi/ \
+	drivers/mfd/ \
+	drivers/hwspinlock/ \
+	drivers/mailbox/ \
+	drivers/irqchip/ \
+	drivers/iommu/ \
+	drivers/firmware/qcom/ \
+	drivers/soc/qcom/ \
+	drivers/nvmem/ \
+	drivers/rtc/ \
+	drivers/dma/qcom/ \
+	drivers/i2c/busses/ \
+	drivers/rpmsg/ \
+	drivers/remoteproc/ \
+	drivers/usb/typec/ucsi/ \
+	arch/arm64/gunyah/ \
+	drivers/virt/gunyah/ \
+	drivers/dma-buf/heaps/ \
+	drivers/media/platform/msm/synx/ \
+	drivers/power/supply/ \
+	drivers/spi/ \
+	drivers/iio/adc/ \
+	drivers/thermal/qcom/ \
+	drivers/leds/ \
+	drivers/uio/msm_sharedmem/ \
+	drivers/cpufreq/ \
+	drivers/slimbus/ \
+	sound/ \
+	drivers/bus/mhi/ \
+	net/qrtr/ \
+	drivers/pci/controller/ \
+	drivers/tty/serial/

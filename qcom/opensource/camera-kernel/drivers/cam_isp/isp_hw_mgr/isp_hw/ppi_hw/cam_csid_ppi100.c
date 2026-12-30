@@ -25,9 +25,15 @@ static const struct of_device_id cam_csid_ppi100_dt_match[] = {
 
 MODULE_DEVICE_TABLE(of, cam_csid_ppi100_dt_match);
 
+/* Linux 6.12 platform_driver.remove tra ve void */
+static void cam_csid_ppi_remove_compat(struct platform_device *pdev)
+{
+	cam_csid_ppi_remove(pdev);
+}
+
 struct platform_driver cam_csid_ppi100_driver = {
 	.probe  = cam_csid_ppi_probe,
-	.remove = cam_csid_ppi_remove,
+	.remove = cam_csid_ppi_remove_compat,
 	.driver = {
 		.name = CAM_PPI_DRV_NAME,
 		.of_match_table = cam_csid_ppi100_dt_match,

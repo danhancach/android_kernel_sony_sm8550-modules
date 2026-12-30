@@ -11,6 +11,7 @@
 #include <linux/random.h>
 #include <linux/shmem_fs.h>
 #include <linux/sched/signal.h>
+#include <linux/vmalloc.h>
 #include <linux/version.h>
 
 #include "kgsl_device.h"

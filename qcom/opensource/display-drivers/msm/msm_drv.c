@@ -103,7 +103,7 @@
 
 static DEFINE_MUTEX(msm_release_lock);
 
-static void msm_fb_output_poll_changed(struct drm_device *dev)
+static void __maybe_unused msm_fb_output_poll_changed(struct drm_device *dev)
 {
 	struct msm_drm_private *priv = NULL;
 
@@ -167,7 +167,6 @@ int msm_atomic_check(struct drm_device *dev,
 
 static const struct drm_mode_config_funcs mode_config_funcs = {
 	.fb_create = msm_framebuffer_create,
-	.output_poll_changed = msm_fb_output_poll_changed,
 	.atomic_check = msm_atomic_check,
 	.atomic_commit = msm_atomic_commit,
 	.atomic_state_alloc = msm_atomic_state_alloc,
@@ -1913,8 +1912,10 @@ static const struct file_operations fops = {
 	.compat_ioctl       = drm_compat_ioctl,
 	.poll               = drm_poll,
 	.read               = drm_read,
-	.llseek             = no_llseek,
+	.llseek             = noop_llseek,
 	.mmap               = msm_gem_mmap,
+	/* Linux 6.12 drm_open_helper yeu cau FOP_UNSIGNED_OFFSET */
+	.fop_flags          = FOP_UNSIGNED_OFFSET,
 };
 
 static struct drm_driver msm_driver = {
@@ -1924,7 +1925,6 @@ static struct drm_driver msm_driver = {
 				DRIVER_MODESET,
 	.open               = msm_open,
 	.postclose          = msm_postclose,
-	.lastclose          = msm_lastclose,
 	.release	    = msm_drm_release,
 #if (LINUX_VERSION_CODE < KERNEL_VERSION(5, 15, 0))
 	.irq_handler        = msm_irq,
@@ -2405,12 +2405,10 @@ static int msm_pdev_probe(struct platform_device *pdev)
 	return component_master_add_with_match(&pdev->dev, &msm_drm_ops, match);
 }
 
-static int msm_pdev_remove(struct platform_device *pdev)
+static void msm_pdev_remove(struct platform_device *pdev)
 {
 	component_master_del(&pdev->dev, &msm_drm_ops);
 	of_platform_depopulate(&pdev->dev);
-
-	return 0;
 }
 
 static void msm_pdev_shutdown(struct platform_device *pdev)

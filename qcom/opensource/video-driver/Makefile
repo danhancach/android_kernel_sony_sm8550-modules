@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: GPL-2.0-only
 
-VIDEO_ROOT := $(KERNEL_SRC)/$(M)
+# Sua duong dan root cho incremental build
+VIDEO_ROOT := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
 KBUILD_OPTIONS += VIDEO_ROOT=$(VIDEO_ROOT)
-KBUILD_OPTIONS += KBUILD_EXTRA_SYMBOLS=$(M)/../mmrm-driver/Module.symvers
+KBUILD_OPTIONS += KBUILD_EXTRA_SYMBOLS=$(VIDEO_ROOT)/../mmrm-driver/Module.symvers
 
 all:
 	$(MAKE) -C $(KERNEL_SRC) M=$(M) modules $(KBUILD_OPTIONS)

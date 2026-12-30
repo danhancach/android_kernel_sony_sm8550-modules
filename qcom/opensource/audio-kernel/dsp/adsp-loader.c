@@ -11,7 +11,9 @@
 #include <linux/string.h>
 #include <linux/delay.h>
 #include <linux/platform_device.h>
+#if IS_ENABLED(CONFIG_SPF_CORE)
 #include <dsp/spf-core.h>
+#endif
 #include <linux/of_device.h>
 #include <linux/sysfs.h>
 #include <linux/workqueue.h>
@@ -147,7 +149,12 @@ static void adsp_load_fw(struct work_struct *adsp_ldr_work)
 
 load_adsp:
 	{
+#if IS_ENABLED(CONFIG_SPF_CORE)
 		adsp_state = spf_core_is_apm_ready(ADSP_LOADER_APM_TIMEOUT_MS);
+#else
+		/* Khong co spf_core o STEP-04, goi rproc_boot truc tiep */
+		adsp_state = SPF_SUBSYS_DOWN;
+#endif
 		if (adsp_state == SPF_SUBSYS_DOWN) {
 			if (!priv->adsp_fw_name) {
 				dev_info(&pdev->dev, "%s: Load default ADSP\n",
@@ -315,14 +322,14 @@ error_return:
 	return ret;
 }
 
-static int adsp_loader_remove(struct platform_device *pdev)
+static void adsp_loader_remove(struct platform_device *pdev)
 {
 	struct adsp_loader_private *priv = NULL;
 
 	priv = platform_get_drvdata(pdev);
 
 	if (!priv)
-		return 0;
+		return;
 
 	if (priv->pil_h) {
 		rproc_shutdown(priv->pil_h);
@@ -334,8 +341,6 @@ static int adsp_loader_remove(struct platform_device *pdev)
 		kobject_del(priv->boot_adsp_obj);
 		priv->boot_adsp_obj = NULL;
 	}
-
-	return 0;
 }
 
 static int adsp_loader_probe(struct platform_device *pdev)

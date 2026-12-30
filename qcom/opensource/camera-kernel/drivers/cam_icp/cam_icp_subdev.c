@@ -336,9 +336,15 @@ static int cam_icp_remove(struct platform_device *pdev)
 	return 0;
 }
 
+/* Linux 6.12 platform_driver.remove tra ve void */
+static void cam_icp_remove_compat(struct platform_device *pdev)
+{
+	cam_icp_remove(pdev);
+}
+
 struct platform_driver cam_icp_driver = {
 	.probe = cam_icp_probe,
-	.remove = cam_icp_remove,
+	.remove = cam_icp_remove_compat,
 	.driver = {
 		.name = "cam_icp",
 		.owner = THIS_MODULE,

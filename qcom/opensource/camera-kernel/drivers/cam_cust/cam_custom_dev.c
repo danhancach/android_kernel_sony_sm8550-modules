@@ -229,9 +229,15 @@ static int cam_custom_dev_probe(struct platform_device *pdev)
 	return rc;
 }
 
+/* Linux 6.12 platform_driver.remove tra ve void */
+static void cam_custom_dev_remove_compat(struct platform_device *pdev)
+{
+	cam_custom_dev_remove(pdev);
+}
+
 struct platform_driver custom_driver = {
 	.probe = cam_custom_dev_probe,
-	.remove = cam_custom_dev_remove,
+	.remove = cam_custom_dev_remove_compat,
 	.driver = {
 		.name = "cam_custom",
 		.of_match_table = cam_custom_dt_match,

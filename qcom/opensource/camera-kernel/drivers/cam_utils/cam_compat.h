@@ -8,6 +8,7 @@
 #define _CAM_COMPAT_H_
 
 #include <linux/version.h>
+#include <linux/vmalloc.h>
 #include <linux/platform_device.h>
 #include <linux/component.h>
 #include <linux/iommu.h>

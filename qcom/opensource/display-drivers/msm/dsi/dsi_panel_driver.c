@@ -1610,7 +1610,7 @@ static ssize_t dsi_panel_driver_area_count_show(struct device *dev,
 		if (i == 0) {
 			snprintf(count_data, BR_MAX_FIGURE,
 				"%u", spec_pdata->area_count[i]);
-			strlcpy(area_count_str, count_data, DSI_BUF_SIZE);
+			strscpy(area_count_str, count_data, DSI_BUF_SIZE);
 		} else {
 			snprintf(count_data, BR_MAX_FIGURE,
 				",%u", spec_pdata->area_count[i]);

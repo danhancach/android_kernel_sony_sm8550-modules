@@ -265,9 +265,15 @@ static const struct of_device_id cam_sfe_dt_match[] = {
 };
 MODULE_DEVICE_TABLE(of, cam_sfe_dt_match);
 
+/* Linux 6.12 platform_driver.remove tra ve void */
+static void cam_sfe_remove_compat(struct platform_device *pdev)
+{
+	cam_sfe_remove(pdev);
+}
+
 struct platform_driver cam_sfe_driver = {
 	.probe = cam_sfe_probe,
-	.remove = cam_sfe_remove,
+	.remove = cam_sfe_remove_compat,
 	.driver = {
 		.name = "cam_sfe",
 		.owner = THIS_MODULE,

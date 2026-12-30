@@ -18,6 +18,7 @@
 #include <linux/fs.h>
 #include <linux/cdev.h>
 #include <linux/platform_device.h>
+#include <linux/of_device.h>
 #include <linux/spi/spi.h>
 #include <linux/uaccess.h>
 #include <linux/vmalloc.h>
@@ -735,7 +736,11 @@ static int sony_camera_gpio_deinit(struct sony_camera_data *data)
 	uint8_t size = data->gpio_req_tbl_size;
 
 	if (data->gpio_requested) {
-		gpio_free_array(gpio_tbl, size);
+		/* Linux 6.12 bo gpio_free_array, giai phong tung gpio */
+		uint8_t i;
+
+		for (i = 0; i < size; i++)
+			gpio_free(gpio_tbl[i].gpio);
 		data->gpio_requested = false;
 	}
 	return rc;
@@ -1975,13 +1980,14 @@ static int sony_camera_spi_set(struct sony_camera_data *data,
 	if (data->probe_done) {
 		for (i = 0; i < SONY_CAMERA_SUB_DEVICE_TYPE_MAX; i++) {
 			if (data->qup_spi_dev[i].enabled) {
+				/* Linux 6.12 doi spi_device.master thanh controller */
 				if (value >= 0) {
-					rc = pm_runtime_get_sync(data->qup_spi_dev[i].client->master->dev.parent);
+					rc = pm_runtime_get_sync(data->qup_spi_dev[i].client->controller->dev.parent);
 					if (rc < 0)
 						LOGE("device_type %d spi_active failed rc %d", i, rc);
 						break;
 				} else {
-					rc = pm_runtime_put_sync(data->qup_spi_dev[i].client->master->dev.parent);
+					rc = pm_runtime_put_sync(data->qup_spi_dev[i].client->controller->dev.parent);
 					if (rc < 0)
 						LOGE("device_type %d spi_suspend failed rc %d", i, rc);
 					break;
@@ -2387,7 +2393,8 @@ static int sony_camera_thermal_get_temp(
 	for (id = 0; id < g_sensor_num; id++) {
 		if (camera_data[id].probe_done) {
 			for (thermal_id = 0; thermal_id < camera_data[id].thermal_cnt; thermal_id++) {
-				if (!strncmp(thermal->type, camera_data[id].thermal_name[thermal_id], sizeof(thermal->type))) {
+				/* Linux 6.12 dung thermal_zone_device_type() thay truy cap ->type truc tiep */
+				if (!strcmp(thermal_zone_device_type(thermal), camera_data[id].thermal_name[thermal_id])) {
 					found = true;
 					break;
 				}

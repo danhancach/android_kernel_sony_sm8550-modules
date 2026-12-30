@@ -49,9 +49,10 @@ KBUILD_EXTRA := \
     DYNAMIC_SINGLE_CHIP=$(WLAN_VARIANT) \
     MODNAME=$(WLAN_CHIPSET)_$(WLAN_VARIANT) \
     DEVNAME=$(WLAN_VARIANT)
+# Dung duong dan tuyet doi va mot bien KBUILD_EXTRA_SYMBOLS duy nhat cho modpost trong O=KERNEL_OBJ
+WLAN_ABS_ROOT := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 KBUILD_OPTIONS += \
-    KBUILD_EXTRA_SYMBOLS=$(WLAN_MODULE_ROOT)/../../dataipa/drivers/platform/msm/Module.symvers \
-    KBUILD_EXTRA_SYMBOLS+=$(WLAN_MODULE_ROOT)/../platform/Module.symvers
+    KBUILD_EXTRA_SYMBOLS="$(WLAN_ABS_ROOT)/../../dataipa/drivers/platform/msm/Module.symvers $(WLAN_ABS_ROOT)/../platform/Module.symvers"
 
 #By default build for CLD
 WLAN_SELECT := CONFIG_QCA_CLD_WLAN=m
@@ -63,6 +64,8 @@ endif
 
 all:
 	$(MAKE) -C $(KERNEL_SRC) M=$(M) modules $(KBUILD_OPTIONS)
+
+modules: all
 
 modules_install:
 	$(MAKE) INSTALL_MOD_STRIP=1 M=$(M) -C $(KERNEL_SRC) modules_install

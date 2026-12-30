@@ -1,9 +1,7 @@
 KERNEL_SRC ?= /lib/modules/$(shell uname -r)/build
-M ?= $(shell pwd)
 
-# $(WLAN_PLATFORM_ROOT) has to be a absolute path
-ifeq ($(WLAN_PLATFORM_ROOT),)
-WLAN_PLATFORM_ROOT = $(shell pwd)
+WLAN_PLATFORM_ROOT := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
+M ?= $(WLAN_PLATFORM_ROOT)
 
 USE_EXTERNAL_CONFIGS := y
 
@@ -36,15 +34,13 @@ KBUILD_OPTIONS += CONFIG_ICNSS2=m
 KBUILD_OPTIONS += CONFIG_ICNSS2_QMI=y
 KBUILD_OPTIONS += CONFIG_ICNSS2_DEBUG=y
 endif
-KBUILD_OPTIONS += KBUILD_EXTRA_SYMBOLS=$(M)/../../data-kernel/drivers/smem-mailbox/Module.symvers
 # smcinvoke, for the QTEE based secure peripheral check (CNSS_HW_SECURE_DISABLE without SMEM)
-KBUILD_OPTIONS += KBUILD_EXTRA_SYMBOLS+=$(M)/../../securemsm-kernel/Module.symvers
-endif
+KBUILD_OPTIONS += KBUILD_EXTRA_SYMBOLS="$(abspath $(WLAN_PLATFORM_ROOT)/../../securemsm-kernel/Module.symvers)"
 
-all: modules
+all:
+	$(MAKE) -C $(KERNEL_SRC) M=$(M) modules $(KBUILD_OPTIONS)
 
-%:
-	$(MAKE) -C $(KERNEL_SRC) M=$(M) $@ $(KBUILD_OPTIONS)
+modules: all
 
 modules_install:
 	$(MAKE) INSTALL_MOD_STRIP=1 -C $(KERNEL_SRC) M=$(M) modules_install

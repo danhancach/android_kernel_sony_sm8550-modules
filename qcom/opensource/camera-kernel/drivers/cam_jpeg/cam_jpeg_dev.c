@@ -264,9 +264,15 @@ static int cam_jpeg_dev_probe(struct platform_device *pdev)
 
 }
 
+/* Linux 6.12 platform_driver.remove tra ve void */
+static void cam_jpeg_dev_remove_compat(struct platform_device *pdev)
+{
+	cam_jpeg_dev_remove(pdev);
+}
+
 struct platform_driver jpeg_driver = {
 	.probe = cam_jpeg_dev_probe,
-	.remove = cam_jpeg_dev_remove,
+	.remove = cam_jpeg_dev_remove_compat,
 	.driver = {
 		.name = "cam_jpeg",
 		.owner = THIS_MODULE,

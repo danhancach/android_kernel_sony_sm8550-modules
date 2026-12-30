@@ -677,8 +677,9 @@ static ssize_t inst_info_read(struct file *file, char __user *buf,
 		cur += write_str(cur, end - cur,
 			"type: %s\n", i == INPUT_PORT ?
 			"Output" : "Capture");
+		/* Linux 6.12 dung vb2_get_num_buffers thay num_buffers */
 		cur += write_str(cur, end - cur, "count: %u\n",
-				inst->bufq[i].vb2q->num_buffers);
+				vb2_get_num_buffers(inst->bufq[i].vb2q));
 
 		for (j = 0; j < f->fmt.pix_mp.num_planes; j++)
 			cur += write_str(cur, end - cur,

@@ -326,9 +326,15 @@ static int cam_isp_dev_probe(struct platform_device *pdev)
 	return rc;
 }
 
+/* Linux 6.12 platform_driver.remove tra ve void */
+static void cam_isp_dev_remove_compat(struct platform_device *pdev)
+{
+	cam_isp_dev_remove(pdev);
+}
+
 struct platform_driver isp_driver = {
 	.probe = cam_isp_dev_probe,
-	.remove = cam_isp_dev_remove,
+	.remove = cam_isp_dev_remove_compat,
 	.driver = {
 		.name = "cam_isp",
 		.owner = THIS_MODULE,

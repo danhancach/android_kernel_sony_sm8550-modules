@@ -75,7 +75,7 @@ static void lxs_ts_params(struct lxs_ts *ts)
 	if (ts->idx)
 		snprintf(ts->input_name, sizeof(ts->input_name), "%s%d", LXS_TS_INPUT, ts->idx);
 	else
-		strlcpy(ts->input_name, LXS_TS_INPUT, sizeof(ts->input_name));
+		strscpy(ts->input_name, LXS_TS_INPUT, sizeof(ts->input_name));
 	t_dev_info(ts->dev, "input name : %s\n", ts->input_name);
 
 	snprintf(ts->input_phys, sizeof(ts->input_phys),
@@ -1384,7 +1384,7 @@ static void lxs_ts_after_probe_func(struct work_struct *work)
 	if (ts->idx)
 		snprintf(ts->irq_name, sizeof(ts->irq_name), "%s%d", LXS_TS_NAME, ts->idx);
 	else
-		strlcpy(ts->irq_name, LXS_TS_NAME, sizeof(ts->irq_name));
+		strscpy(ts->irq_name, LXS_TS_NAME, sizeof(ts->irq_name));
 	ret = lxs_ts_request_irq(ts, NULL, lxs_ts_irq_thread,
 			IRQF_TRIGGER_FALLING | IRQF_ONESHOT, ts->irq_name);
 	if (ret) {

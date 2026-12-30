@@ -4748,7 +4748,7 @@ static unsigned long set_svm_area(struct file *file,
 	 * Do additoinal constraints checking on the address. Passing MAP_FIXED
 	 * ensures that the address we want gets checked
 	 */
-	ret = current->mm->get_unmapped_area(file, addr, len, 0,
+	ret = mm_get_unmapped_area(current->mm, file, addr, len, 0,
 		flags & MAP_FIXED);
 
 	/* If it passes, attempt to set the region in the SVM */
@@ -4849,7 +4849,7 @@ kgsl_get_unmapped_area(struct file *file, unsigned long addr,
 	}
 
 	if (!kgsl_memdesc_use_cpu_map(&entry->memdesc)) {
-		val = current->mm->get_unmapped_area(file, addr, len, 0, flags);
+		val = mm_get_unmapped_area(current->mm, file, addr, len, 0, flags);
 		if (IS_ERR_VALUE(val))
 			dev_err_ratelimited(device->dev,
 					       "get_unmapped_area: pid %d addr %lx pgoff %lx len %ld failed error %d\n",
@@ -4981,6 +4981,8 @@ static const struct file_operations kgsl_fops = {
 	.get_unmapped_area = kgsl_get_unmapped_area,
 	.unlocked_ioctl = kgsl_ioctl,
 	.compat_ioctl = kgsl_compat_ioctl,
+	/* Cho phep offset khong dau khi mmap GPU tren Linux 6.12 */
+	.fop_flags = FOP_UNSIGNED_OFFSET,
 };
 
 struct kgsl_driver kgsl_driver  = {
@@ -5072,7 +5074,7 @@ static struct kobj_type kgsl_gpu_sysfs_ktype = {
 
 static int _register_device(struct kgsl_device *device)
 {
-	static u64 dma_mask = DMA_BIT_MASK(64);
+	static u64 dma_mask = ~0ULL;
 	static struct device_dma_parameters dma_parms;
 	int minor, ret;
 	dev_t dev;
@@ -5319,7 +5321,7 @@ void kgsl_core_exit(void)
 
 int __init kgsl_core_init(void)
 {
-	static u64 dma_mask = (u64)DMA_BIT_MASK(64);
+	static u64 dma_mask = ~0ULL;
 	static struct device_dma_parameters dma_parms;
 	int result = 0;
 

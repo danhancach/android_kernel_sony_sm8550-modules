@@ -42,7 +42,7 @@ static int hdmi_detect_v4l2_close(struct file *file) {
 
 static int hdmi_detect_v4l2_querycap(struct file *file, void *fh, struct v4l2_capability *cap) {
 	memset(cap, 0, sizeof(struct v4l2_capability));
-	strlcpy(cap->driver, DRIVER_NAME, sizeof(cap->driver));
+	strscpy(cap->driver, DRIVER_NAME, sizeof(cap->driver));
 	cap->version = 1;
 	cap->device_caps = V4L2_CAP_VIDEO_CAPTURE;
 	cap->capabilities = V4L2_CAP_DEVICE_CAPS | V4L2_CAP_VIDEO_CAPTURE;
@@ -269,7 +269,10 @@ static int hdmi_detect_probe(struct platform_device *pdev)
 		goto fail_gpio;
 	}
 	data->irq_flags = irq_flags;
-	rc = gpio_request_one(data->gpio, GPIOF_DIR_IN, DRIVER_NAME);
+	/* Linux 6.12 bo GPIOF_DIR_IN, dung gpio_request + gpio_direction_input */
+	rc = gpio_request(data->gpio, DRIVER_NAME);
+	if (!rc)
+		rc = gpio_direction_input(data->gpio);
 	if (rc) {
 		dev_err(&pdev->dev, "%s: failed to request gpio %d: %d\n", __func__, data->gpio, rc);
 		goto fail_gpio;
@@ -307,7 +310,8 @@ fail_gpio:
 	return rc;
 }
 
-static int hdmi_detect_remove(struct platform_device *pdev)
+/* Linux 6.12 platform_driver.remove tra ve void */
+static void hdmi_detect_remove(struct platform_device *pdev)
 {
 	struct hdmi_detect_data *data = NULL;
 
@@ -321,7 +325,6 @@ static int hdmi_detect_remove(struct platform_device *pdev)
 		gpio_free(data->gpio);
 		kfree(data);
 	}
-	return 0;
 }
 
 static const struct of_device_id hdmi_detect_dt_match[] = {

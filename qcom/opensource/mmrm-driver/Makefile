@@ -1,6 +1,7 @@
 KBUILD_OPTIONS+= MMRM_ROOT=$(KERNEL_SRC)/$(M)
 
 all: modules
+	@:
 
 modules:
 	$(MAKE) -C $(KERNEL_SRC) M=$(M) modules $(KBUILD_OPTIONS)

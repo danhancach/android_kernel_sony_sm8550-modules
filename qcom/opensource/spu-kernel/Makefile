@@ -1,15 +1,16 @@
 # SPDX-License-Identifier: GPL-2.0-only
 
-KBUILD_OPTIONS+= SPU_ROOT=$(KERNEL_SRC)/$(M)
+SPU_ROOT := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
+M ?= $(SPU_ROOT)
+KBUILD_OPTIONS += SPU_ROOT=$(SPU_ROOT)
 
 all:
 	$(MAKE) -C $(KERNEL_SRC) M=$(M) modules $(KBUILD_OPTIONS)
 
-modules_install:
-	$(MAKE)  INSTALL_MOD_STRIP=1 -C $(KERNEL_SRC) M=$(M) modules_install
+modules: all
 
-%:
-	$(MAKE) -C $(KERNEL_SRC) M=$(M) $@ $(KBUILD_OPTIONS)
+modules_install:
+	$(MAKE) INSTALL_MOD_STRIP=1 -C $(KERNEL_SRC) M=$(M) modules_install
 
 clean:
 	rm -f *.o *.ko *.mod.c *.mod.o *~ .*.cmd Module.symvers

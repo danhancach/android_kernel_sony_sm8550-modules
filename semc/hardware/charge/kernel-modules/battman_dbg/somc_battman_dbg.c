@@ -1232,12 +1232,11 @@ error:
 	return rc;
 }
 
-static int somc_bmdbg_remove(struct platform_device *pdev)
+static void somc_bmdbg_remove(struct platform_device *pdev)
 {
 	struct somc_bmdbg_dev *bmdbg_dev = platform_get_drvdata(pdev);
 
 	somc_bmdbg_cleanup(pdev, bmdbg_dev);
-	return 0;
 }
 
 static const struct of_device_id somc_bmdbg_match_table[] = {

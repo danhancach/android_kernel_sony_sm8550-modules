@@ -169,7 +169,7 @@ static int cam_ois_init_subdev_param(struct cam_ois_ctrl_t *o_ctrl)
 
 	o_ctrl->v4l2_dev_str.internal_ops = &cam_ois_internal_ops;
 	o_ctrl->v4l2_dev_str.ops = &cam_ois_subdev_ops;
-	strlcpy(o_ctrl->device_name, CAM_OIS_NAME,
+	strscpy(o_ctrl->device_name, CAM_OIS_NAME,
 		sizeof(o_ctrl->device_name));
 	o_ctrl->v4l2_dev_str.name = o_ctrl->device_name;
 	o_ctrl->v4l2_dev_str.sd_flags =
@@ -485,6 +485,12 @@ static const struct of_device_id cam_ois_i2c_dt_match[] = {
 MODULE_DEVICE_TABLE(of, cam_ois_dt_match);
 MODULE_DEVICE_TABLE(of, cam_ois_i2c_dt_match);
 
+/* Linux 6.12 platform_driver.remove tra ve void */
+static void cam_ois_platform_driver_remove_compat(struct platform_device *pdev)
+{
+	cam_ois_platform_driver_remove(pdev);
+}
+
 struct platform_driver cam_ois_platform_driver = {
 	.driver = {
 		.name = "qcom,ois",
@@ -492,7 +498,7 @@ struct platform_driver cam_ois_platform_driver = {
 		.of_match_table = cam_ois_dt_match,
 	},
 	.probe = cam_ois_platform_driver_probe,
-	.remove = cam_ois_platform_driver_remove,
+	.remove = cam_ois_platform_driver_remove_compat,
 };
 static const struct i2c_device_id cam_ois_i2c_id[] = {
 	{ OIS_DRIVER_I2C, (kernel_ulong_t)NULL},

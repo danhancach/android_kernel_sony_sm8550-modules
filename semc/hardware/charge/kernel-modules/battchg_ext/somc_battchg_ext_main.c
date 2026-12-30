@@ -3127,12 +3127,11 @@ error:
 	return rc;
 }
 
-static int somc_bcext_remove(struct platform_device *pdev)
+static void somc_bcext_remove(struct platform_device *pdev)
 {
 	struct somc_bcext_dev *bcext_dev = platform_get_drvdata(pdev);
 
 	somc_bcext_cleanup(pdev, bcext_dev);
-	return 0;
 }
 
 static const struct of_device_id somc_bcext_match_table[] = {

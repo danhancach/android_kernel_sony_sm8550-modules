@@ -282,7 +282,7 @@ out:
 	return ret;
 }
 
-static int ldo_vibrator_remove(struct platform_device *pdev)
+static void ldo_vibrator_remove(struct platform_device *pdev)
 {
 	struct ldo_vibrator_data *data = dev_get_drvdata(&pdev->dev);
 
@@ -290,8 +290,6 @@ static int ldo_vibrator_remove(struct platform_device *pdev)
 	cancel_work_sync(&data->work);
 	ldo_vibrator_vib_set(data, 0);
 	mutex_destroy(&data->lock);
-
-	return 0;
 }
 
 static const struct of_device_id ldo_vibrator_of_match[] = {

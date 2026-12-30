@@ -158,7 +158,7 @@ static int cam_actuator_init_subdev(struct cam_actuator_ctrl_t *a_ctrl)
 		&cam_actuator_internal_ops;
 	a_ctrl->v4l2_dev_str.ops =
 		&cam_actuator_subdev_ops;
-	strlcpy(a_ctrl->device_name, CAMX_ACTUATOR_DEV_NAME,
+	strscpy(a_ctrl->device_name, CAMX_ACTUATOR_DEV_NAME,
 		sizeof(a_ctrl->device_name));
 	a_ctrl->v4l2_dev_str.name =
 		a_ctrl->device_name;
@@ -515,6 +515,12 @@ static int32_t cam_actuator_driver_platform_probe(
 
 MODULE_DEVICE_TABLE(of, cam_actuator_driver_dt_match);
 
+/* Linux 6.12 platform_driver.remove tra ve void */
+static void cam_actuator_platform_remove_compat(struct platform_device *pdev)
+{
+	cam_actuator_platform_remove(pdev);
+}
+
 struct platform_driver cam_actuator_platform_driver = {
 	.probe = cam_actuator_driver_platform_probe,
 	.driver = {
@@ -523,7 +529,7 @@ struct platform_driver cam_actuator_platform_driver = {
 		.of_match_table = cam_actuator_driver_dt_match,
 		.suppress_bind_attrs = true,
 	},
-	.remove = cam_actuator_platform_remove,
+	.remove = cam_actuator_platform_remove_compat,
 };
 
 static const struct i2c_device_id i2c_id[] = {

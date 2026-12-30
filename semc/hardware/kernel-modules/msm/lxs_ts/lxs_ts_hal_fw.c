@@ -11,6 +11,7 @@
  */
 
 #include "lxs_ts.h"
+#include <linux/vmalloc.h>
 
 static int lxs_hal_condition_wait(struct lxs_ts *ts,
 				u32 addr, u32 *value, u32 expect,

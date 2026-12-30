@@ -5,6 +5,7 @@
  */
 
 #include <linux/init.h>
+#include <linux/vmalloc.h>
 #include <linux/module.h>
 #include <linux/irqflags.h>
 #include <linux/module.h>
@@ -1754,7 +1755,7 @@ static int cam_sync_media_controller_init(struct sync_device *sync_dev,
 		return -ENOMEM;
 
 	media_device_init(sync_dev->v4l2_dev.mdev);
-	strlcpy(sync_dev->v4l2_dev.mdev->model, CAM_SYNC_DEVICE_NAME,
+	strscpy(sync_dev->v4l2_dev.mdev->model, CAM_SYNC_DEVICE_NAME,
 			sizeof(sync_dev->v4l2_dev.mdev->model));
 	sync_dev->v4l2_dev.mdev->dev = &(pdev->dev);
 
@@ -1935,7 +1936,7 @@ static int cam_sync_component_bind(struct device *dev,
 	if (rc < 0)
 		goto register_fail;
 
-	strlcpy(sync_dev->vdev->name, CAM_SYNC_NAME,
+	strscpy(sync_dev->vdev->name, CAM_SYNC_NAME,
 				sizeof(sync_dev->vdev->name));
 	sync_dev->vdev->release  = video_device_release_empty;
 	sync_dev->vdev->fops     = &cam_sync_v4l2_fops;
@@ -2064,9 +2065,15 @@ static const struct of_device_id cam_sync_dt_match[] = {
 
 MODULE_DEVICE_TABLE(of, cam_sync_dt_match);
 
+/* Linux 6.12 platform_driver.remove tra ve void */
+static void cam_sync_remove_compat(struct platform_device *pdev)
+{
+	cam_sync_remove(pdev);
+}
+
 struct platform_driver cam_sync_driver = {
 	.probe = cam_sync_probe,
-	.remove = cam_sync_remove,
+	.remove = cam_sync_remove_compat,
 	.driver = {
 		.name = "cam_sync",
 		.owner = THIS_MODULE,

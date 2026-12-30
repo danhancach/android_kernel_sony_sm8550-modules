@@ -58,7 +58,7 @@ int print_smem(u32 tag, const char *str, struct msm_cvp_inst *inst,
 	if (smem->dma_buf) {
 		i = get_pkt_index_from_type(smem->pkt_type);
 		if (i > 0)
-			strlcpy(name, cvp_hfi_defs[i].name, PKT_NAME_LEN);
+			strscpy(name, cvp_hfi_defs[i].name, PKT_NAME_LEN);
 
 		if (!atomic_read(&smem->refcount))
 			dprintk(tag,
@@ -228,24 +228,16 @@ static struct file *msm_cvp_fget(unsigned int fd, struct task_struct *task,
 	if (!files)
 		return NULL;
 
+	/* Linux 6.12 chi export task_lookup_next_fdget_rcu trong GKI */
+	unsigned int next_fd = fd;
+
 	rcu_read_lock();
-loop:
-#if (LINUX_VERSION_CODE < KERNEL_VERSION(5, 13, 0))
-	file = fcheck_files(files, fd);
-#else
-	file = files_lookup_fd_rcu(files, fd);
-#endif
-	if (file) {
-		/* File object ref couldn't be taken.
-		 * dup2() atomicity guarantee is the reason
-		 * we loop to catch the new file (or NULL pointer)
-		 */
-		if (file->f_mode & mask)
-			file = NULL;
-		else if (!get_file_rcu(file))
-			goto loop;
-	}
+	file = task_lookup_next_fdget_rcu(task, &next_fd);
 	rcu_read_unlock();
+	if (file && (next_fd != fd || (file->f_mode & mask))) {
+		fput(file);
+		file = NULL;
+	}
 
 	return file;
 }

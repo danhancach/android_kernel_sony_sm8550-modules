@@ -4726,9 +4726,15 @@ static int cam_smmu_remove(struct platform_device *pdev)
 	return 0;
 }
 
+/* Linux 6.12 platform_driver.remove tra ve void */
+static void cam_smmu_remove_compat(struct platform_device *pdev)
+{
+	cam_smmu_remove(pdev);
+}
+
 struct platform_driver cam_smmu_driver = {
 	.probe = cam_smmu_probe,
-	.remove = cam_smmu_remove,
+	.remove = cam_smmu_remove_compat,
 	.driver = {
 		.name = "msm_cam_smmu",
 		.owner = THIS_MODULE,

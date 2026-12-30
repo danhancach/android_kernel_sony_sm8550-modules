@@ -750,6 +750,7 @@ ssize_t ipa3_read(struct file *filp, char __user *buf, size_t count,
 				}
 				buf += msg->meta.msg_len;
 				count -= msg->meta.msg_len;
+				(void)count;
 				msg->callback(msg->buff, msg->meta.msg_len,
 					       msg->meta.msg_type);
 			}

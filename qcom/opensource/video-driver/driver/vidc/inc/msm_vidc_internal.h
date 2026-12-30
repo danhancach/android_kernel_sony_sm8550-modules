@@ -9,6 +9,7 @@
 
 #include <linux/version.h>
 #include <linux/bits.h>
+#include <linux/vmalloc.h>
 #include <linux/workqueue.h>
 #include <linux/spinlock.h>
 #include <linux/sync_file.h>

@@ -422,7 +422,7 @@ static int cam_flash_init_subdev(struct cam_flash_ctrl *fctrl)
 {
 	int rc = 0;
 
-	strlcpy(fctrl->device_name, CAM_FLASH_NAME,
+	strscpy(fctrl->device_name, CAM_FLASH_NAME,
 		sizeof(fctrl->device_name));
 	fctrl->v4l2_dev_str.internal_ops =
 		&cam_flash_internal_ops;
@@ -845,9 +845,15 @@ static int32_t cam_flash_i2c_driver_remove(struct i2c_client *client)
 
 MODULE_DEVICE_TABLE(of, cam_flash_dt_match);
 
+/* Linux 6.12 platform_driver.remove tra ve void */
+static void cam_flash_platform_remove_compat(struct platform_device *pdev)
+{
+	cam_flash_platform_remove(pdev);
+}
+
 struct platform_driver cam_flash_platform_driver = {
 	.probe = cam_flash_platform_probe,
-	.remove = cam_flash_platform_remove,
+	.remove = cam_flash_platform_remove_compat,
 	.driver = {
 		.name = "CAM-FLASH-DRIVER",
 		.owner = THIS_MODULE,

@@ -1,15 +1,17 @@
 KERNEL_SRC ?= /lib/modules/$(shell uname -r)/build
 
+MOD_ROOT := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
+M ?= $(MOD_ROOT)
 DATARMNET_CORE_PATH := datarmnet/core
-KBUILD_OPTIONS := RMNET_SHS_ROOT=$(PWD)
+KBUILD_OPTIONS := RMNET_SHS_ROOT=$(MOD_ROOT)
 KBUILD_OPTIONS += MODNAME?=rmnet_shs
-KBUILD_OPTIONS += RMNET_CORE_INC_DIR=$(KERNEL_SRC)/$(M)/../../$(DATARMNET_CORE_PATH)
-KBUILD_EXTRA_SYMBOLS := $(M)/../../$(DATARMNET_CORE_PATH)/Module.symvers
-KBUILD_OPTIONS += KBUILD_EXTRA_SYMBOLS=$(KBUILD_EXTRA_SYMBOLS)
-M ?= $(shell pwd)
+KBUILD_OPTIONS += RMNET_CORE_INC_DIR=$(abspath $(MOD_ROOT)/../../$(DATARMNET_CORE_PATH))
+KBUILD_OPTIONS += KBUILD_EXTRA_SYMBOLS="$(abspath $(MOD_ROOT)/../../$(DATARMNET_CORE_PATH)/Module.symvers) $(abspath $(MOD_ROOT)/../mem/Module.symvers) $(abspath $(MOD_ROOT)/../../dataipa/drivers/platform/msm/Module.symvers)"
 
 all:
-	$(MAKE) -C $(KERNEL_SRC) M=$(M) modules $(KBUILD_OPTIONS) $(KBUILD_EXTRA_SYMBOLS)
+	$(MAKE) -C $(KERNEL_SRC) M=$(M) modules $(KBUILD_OPTIONS)
+
+modules: all
 
 modules_install:
 	$(MAKE) INSTALL_MOD_STRIP=1 -C $(KERNEL_SRC) M=$(M) modules_install

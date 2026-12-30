@@ -2079,10 +2079,7 @@ static int __wm_adsp_write_ctl(struct wm_adsp *dsp, const char *name,
 			 ctl->name);
 
 	card = dsp->component->card;
-	if (locked)
-		kcontrol = snd_soc_card_get_kcontrol_locked(card, ctl_name);
-	else
-		kcontrol = snd_soc_card_get_kcontrol(card, ctl_name);
+	kcontrol = snd_soc_card_get_kcontrol(card, ctl_name);
 	if (!kcontrol) {
 		adsp_err(dsp, "Can't find kcontrol %s\n", ctl_name);
 		return -EINVAL;
@@ -3400,6 +3397,8 @@ EXPORT_SYMBOL_GPL(wm_adsp2_component_probe);
 
 int wm_adsp2_component_remove(struct wm_adsp *dsp, struct snd_soc_component *component)
 {
+	/* Huy boot_work dang chay truoc khi don debugfs */
+	cancel_work_sync(&dsp->boot_work);
 	wm_adsp2_cleanup_debugfs(dsp);
 
 	return 0;
@@ -3464,12 +3463,17 @@ void wm_adsp2_remove(struct wm_adsp *dsp)
 {
 	struct wm_coeff_ctl *ctl;
 
+	/* Huy boot_work va giu pwr_lock truoc khi xoa ctl_list de tranh UAF */
+	cancel_work_sync(&dsp->boot_work);
+
+	mutex_lock(&dsp->pwr_lock);
 	while (!list_empty(&dsp->ctl_list)) {
 		ctl = list_first_entry(&dsp->ctl_list, struct wm_coeff_ctl,
 					list);
 		list_del(&ctl->list);
 		wm_adsp_free_ctl_blk(ctl);
 	}
+	mutex_unlock(&dsp->pwr_lock);
 }
 EXPORT_SYMBOL_GPL(wm_adsp2_remove);
 
@@ -3526,22 +3530,22 @@ int wm_adsp_compr_open(struct wm_adsp *dsp, struct snd_compr_stream *stream)
 
 	if (wm_adsp_fw[dsp->fw].num_caps == 0) {
 		adsp_err(dsp, "%s: Firmware does not support compressed API\n",
-			 asoc_rtd_to_codec(rtd, 0)->name);
+			 snd_soc_rtd_to_codec(rtd, 0)->name);
 		ret = -ENXIO;
 		goto out;
 	}
 
 	if (wm_adsp_fw[dsp->fw].compr_direction != stream->direction) {
 		adsp_err(dsp, "%s: Firmware does not support stream direction\n",
-			 asoc_rtd_to_codec(rtd, 0)->name);
+			 snd_soc_rtd_to_codec(rtd, 0)->name);
 		ret = -EINVAL;
 		goto out;
 	}
 
 	list_for_each_entry(tmp, &dsp->compr_list, list) {
-		if (!strcmp(tmp->name, asoc_rtd_to_codec(rtd, 0)->name)) {
+		if (!strcmp(tmp->name, snd_soc_rtd_to_codec(rtd, 0)->name)) {
 			adsp_err(dsp, "%s: Only a single stream supported per dai\n",
-				 asoc_rtd_to_codec(rtd, 0)->name);
+				 snd_soc_rtd_to_codec(rtd, 0)->name);
 			ret = -EBUSY;
 			goto out;
 		}
@@ -3555,7 +3559,7 @@ int wm_adsp_compr_open(struct wm_adsp *dsp, struct snd_compr_stream *stream)
 
 	compr->dsp = dsp;
 	compr->stream = stream;
-	compr->name = asoc_rtd_to_codec(rtd, 0)->name;
+	compr->name = snd_soc_rtd_to_codec(rtd, 0)->name;
 
 	list_add_tail(&compr->list, &dsp->compr_list);
 

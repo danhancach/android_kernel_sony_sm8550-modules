@@ -443,7 +443,7 @@ static int cam_csiphy_component_bind(struct device *dev,
 	cpas_parms.dev = &pdev->dev;
 	cpas_parms.userdata = new_csiphy_dev;
 
-	strlcpy(cpas_parms.identifier, "csiphy", CAM_HW_IDENTIFIER_LENGTH);
+	strscpy(cpas_parms.identifier, "csiphy", CAM_HW_IDENTIFIER_LENGTH);
 
 	rc = cam_cpas_register_client(&cpas_parms);
 	if (rc) {
@@ -533,9 +533,15 @@ static const struct of_device_id cam_csiphy_dt_match[] = {
 
 MODULE_DEVICE_TABLE(of, cam_csiphy_dt_match);
 
+/* Linux 6.12 platform_driver.remove tra ve void */
+static void cam_csiphy_device_remove_compat(struct platform_device *pdev)
+{
+	cam_csiphy_device_remove(pdev);
+}
+
 struct platform_driver csiphy_driver = {
 	.probe = cam_csiphy_platform_probe,
-	.remove = cam_csiphy_device_remove,
+	.remove = cam_csiphy_device_remove_compat,
 	.driver = {
 		.name = CAMX_CSIPHY_DEV_NAME,
 		.owner = THIS_MODULE,

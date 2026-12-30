@@ -633,7 +633,8 @@ static void slg51000_i2c_remove(struct i2c_client *client)
 
 	if (chip->chip_cs_pin > 0) {
 		desc = gpio_to_desc(chip->chip_cs_pin);
-		ret = gpiod_direction_output_raw(desc, GPIOF_INIT_LOW);
+		/* Linux 6.12 bo GPIOF_INIT_LOW, truyen 0 cho muc thap */
+		ret = gpiod_direction_output_raw(desc, 0);
 		if (ret)
 			dev_warn(&client->dev, "failed to drive the CS pin low: %d\n", ret);
 	}

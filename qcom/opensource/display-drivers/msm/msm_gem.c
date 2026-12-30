@@ -24,6 +24,7 @@
 #include <linux/pfn_t.h>
 #include <linux/version.h>
 #include <linux/module.h>
+#include <linux/vmalloc.h>
 #if (LINUX_VERSION_CODE < KERNEL_VERSION(5, 15, 0))
 #include <linux/ion.h>
 #endif

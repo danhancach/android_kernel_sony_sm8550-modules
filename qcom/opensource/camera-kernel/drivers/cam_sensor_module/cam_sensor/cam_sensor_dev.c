@@ -568,6 +568,12 @@ static int32_t cam_sensor_driver_platform_probe(
 	return rc;
 }
 
+/* Linux 6.12 platform_driver.remove tra ve void */
+static void cam_sensor_platform_remove_compat(struct platform_device *pdev)
+{
+	cam_sensor_platform_remove(pdev);
+}
+
 struct platform_driver cam_sensor_platform_driver = {
 	.probe = cam_sensor_driver_platform_probe,
 	.driver = {
@@ -576,7 +582,7 @@ struct platform_driver cam_sensor_platform_driver = {
 		.of_match_table = cam_sensor_driver_dt_match,
 		.suppress_bind_attrs = true,
 	},
-	.remove = cam_sensor_platform_remove,
+	.remove = cam_sensor_platform_remove_compat,
 };
 
 static const struct of_device_id cam_sensor_i2c_driver_dt_match[] = {

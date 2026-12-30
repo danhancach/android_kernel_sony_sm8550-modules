@@ -10,12 +10,19 @@ endif
 obj-$(CONFIG_SND_SOC_CS35L45) += cirrus_cs35l45.o
 
 KERNEL_SRC ?= /lib/modules/$(shell uname -r)/build
-M ?= $(shell pwd)
-CUSTOM_INCLUDE ?= -I$(shell pwd)/include/
+CODEC_ROOT := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
+M ?= $(CODEC_ROOT)
+CUSTOM_INCLUDE ?= -I$(CODEC_ROOT)/include/
 
 KBUILD_OPTIONS += CONFIG_SND_SOC_WM_ADSP=m \
 		  CONFIG_SND_SOC_CS35L45=m \
 		  ccflags-y='$(CUSTOM_INCLUDE)'
 
-modules modules_install clean:
-	$(MAKE) -C $(KERNEL_SRC) M=$(M) $(KBUILD_OPTIONS) $(@)
+modules:
+	$(MAKE) -C $(KERNEL_SRC) M=$(M) $(KBUILD_OPTIONS) modules
+
+modules_install:
+	$(MAKE) INSTALL_MOD_STRIP=1 -C $(KERNEL_SRC) M=$(M) $(KBUILD_OPTIONS) modules_install
+
+clean:
+	$(MAKE) -C $(KERNEL_SRC) M=$(M) $(KBUILD_OPTIONS) clean

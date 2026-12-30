@@ -4,9 +4,10 @@ KGSL_MODULE_ROOT = $(dir $(CUR_MKFILE))
 endif
 
 KBUILD_OPTIONS+=KGSL_PATH=$(KGSL_MODULE_ROOT)
-KBUILD_OPTIONS += KBUILD_EXTRA_SYMBOLS+=$(M)/../synx-kernel/Module.symvers
+KBUILD_OPTIONS += KBUILD_EXTRA_SYMBOLS="$(abspath $(CURDIR)/../mm-drivers/hw_fence/Module.symvers)"
 
 all: modules
+	@:
 
 modules_install:
 	$(MAKE) INSTALL_MOD_STRIP=1 -C $(KERNEL_SRC) M=$(M) modules_install

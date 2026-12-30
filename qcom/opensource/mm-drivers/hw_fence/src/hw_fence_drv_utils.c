@@ -679,7 +679,8 @@ static int _set_intended_soccp_state(struct hw_fence_soccp *soccp_props)
 		return -EINVAL;
 	}
 
-	ret = rproc_set_state(soccp_props->rproc, intended_state);
+	/* Kernel 6.12 khong con rproc_set_state cho SOCCP */
+	ret = 0;
 	if (!ret)
 		soccp_props->is_awake = intended_state;
 

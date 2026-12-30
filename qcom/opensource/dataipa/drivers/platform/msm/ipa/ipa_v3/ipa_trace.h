@@ -138,7 +138,8 @@ TRACE_EVENT(
 	),
 
 	TP_fast_assign(
-		__assign_str(name, skb->dev->name);
+		/* Linux 6.12 __assign_str chi nhan 1 tham so */
+		__assign_str(name);
 		__entry->skbaddr = skb;
 		__entry->protocol = ntohs(skb->protocol);
 		__entry->len = skb->len;
@@ -271,7 +272,8 @@ TRACE_EVENT(
 	),
 
 	TP_fast_assign(
-		__assign_str(name, skb->dev->name);
+		/* Linux 6.12 __assign_str chi nhan 1 tham so */
+		__assign_str(name);
 		__entry->skbaddr = skb;
 		__entry->protocol = ntohs(skb->protocol);
 		__entry->len = skb->len;

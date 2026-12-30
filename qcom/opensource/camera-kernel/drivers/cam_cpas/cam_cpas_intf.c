@@ -1258,9 +1258,15 @@ static const struct of_device_id cam_cpas_dt_match[] = {
 	{}
 };
 
+/* Linux 6.12 platform_driver.remove tra ve void */
+static void cam_cpas_dev_remove_compat(struct platform_device *pdev)
+{
+	cam_cpas_dev_remove(pdev);
+}
+
 struct platform_driver cam_cpas_driver = {
 	.probe = cam_cpas_dev_probe,
-	.remove = cam_cpas_dev_remove,
+	.remove = cam_cpas_dev_remove_compat,
 	.driver = {
 		.name = CAM_CPAS_DEV_NAME,
 		.owner = THIS_MODULE,

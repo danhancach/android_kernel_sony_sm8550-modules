@@ -37,16 +37,20 @@ endif
 
 KERNEL_SRC ?= /lib/modules/$(shell uname -r)/build
 
-KBUILD_OPTIONS := RMNET_CORE_ROOT=$(PWD)
+RMNET_CORE_ROOT := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
+M ?= $(RMNET_CORE_ROOT)
+
+KBUILD_OPTIONS := RMNET_CORE_ROOT=$(RMNET_CORE_ROOT)
 KBUILD_OPTIONS += MODNAME?=rmnet_core
-KBUILD_OPTIONS += KBUILD_EXTRA_SYMBOLS=$(M)/../../datarmnet-ext/mem/Module.symvers
-KBUILD_OPTIONS += KBUILD_EXTRA_SYMBOLS+=$(M)/../../dataipa/drivers/platform/msm/Module.symvers
+KBUILD_OPTIONS += KBUILD_EXTRA_SYMBOLS="$(abspath $(RMNET_CORE_ROOT)/../../datarmnet-ext/mem/Module.symvers) $(abspath $(RMNET_CORE_ROOT)/../../dataipa/drivers/platform/msm/Module.symvers)"
 
 all:
 	$(MAKE) -C $(KERNEL_SRC) M=$(M) modules $(KBUILD_OPTIONS)
 
+modules: all
+
 modules_install:
-	$(MAKE) -C $(KERNEL_SRC) M=$(M) modules_install
+	$(MAKE) INSTALL_MOD_STRIP=1 -C $(KERNEL_SRC) M=$(M) modules_install
 
 clean:
 	$(MAKE) -C $(KERNEL_SRC) M=$(M) clean

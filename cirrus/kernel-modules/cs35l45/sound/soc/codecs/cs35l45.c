@@ -3413,11 +3413,7 @@ static int cs35l45_activate_ctl(struct cs35l45_private *cs35l45,
 	else
 		snprintf(name, SNDRV_CTL_ELEM_ID_NAME_MAXLEN, "%s", ctl_name);
 
-	if (locked)
-		kcontrol = snd_soc_card_get_kcontrol_locked(component->card,
-							    name);
-	else
-		kcontrol = snd_soc_card_get_kcontrol(component->card, name);
+	kcontrol = snd_soc_card_get_kcontrol(component->card, name);
 	if (!kcontrol) {
 		dev_err(cs35l45->dev, "Can't find kcontrol %s\n", name);
 		return -EINVAL;
@@ -3909,6 +3905,9 @@ EXPORT_SYMBOL_GPL(cs35l45_probe);
 
 int cs35l45_remove(struct cs35l45_private *cs35l45)
 {
+	/* Dung DSP work truoc khi ha reset GPIO va huy lock/wq */
+	wm_adsp2_remove(&cs35l45->dsp);
+
 	if (cs35l45->reset_gpio)
 		gpiod_set_value_cansleep(cs35l45->reset_gpio, 0);
 
@@ -3918,7 +3917,6 @@ int cs35l45_remove(struct cs35l45_private *cs35l45)
 	mutex_destroy(&cs35l45->vol_ctl.vol_mutex);
 	destroy_workqueue(cs35l45->vol_ctl.ramp_wq);
 	destroy_workqueue(cs35l45->wq);
-	wm_adsp2_remove(&cs35l45->dsp);
 	regulator_bulk_disable(CS35L45_NUM_SUPPLIES, cs35l45->supplies);
 
 	return 0;

@@ -1,14 +1,16 @@
 # SPDX-License-Identifier: GPL-2.0
 
 KBUILD_OPTIONS+= DISPLAY_ROOT=$(KERNEL_SRC)/$(M)/../
-KBUILD_OPTIONS += KBUILD_EXTRA_SYMBOLS+=$(M)/../../mm-drivers/msm_ext_display/Module.symvers
-KBUILD_OPTIONS += KBUILD_EXTRA_SYMBOLS+=$(M)/../../mm-drivers/hw_fence/Module.symvers
-KBUILD_OPTIONS += KBUILD_EXTRA_SYMBOLS+=$(M)/../../mm-drivers/sync_fence/Module.symvers
-KBUILD_OPTIONS += KBUILD_EXTRA_SYMBOLS+=$(M)/../../mmrm-driver/Module.symvers
-KBUILD_OPTIONS += KBUILD_EXTRA_SYMBOLS+=$(M)/../../securemsm-kernel/Module.symvers
-KBUILD_OPTIONS += KBUILD_EXTRA_SYMBOLS+=$(M)/../../synx-kernel/Module.symvers
+DISPLAY_EXTRA_SYMVERS := \
+	$(abspath $(CURDIR)/../../mm-drivers/msm_ext_display/Module.symvers) \
+	$(abspath $(CURDIR)/../../mm-drivers/hw_fence/Module.symvers) \
+	$(abspath $(CURDIR)/../../mm-drivers/sync_fence/Module.symvers) \
+	$(abspath $(CURDIR)/../../mmrm-driver/Module.symvers) \
+	$(abspath $(CURDIR)/../../securemsm-kernel/Module.symvers)
+KBUILD_OPTIONS += KBUILD_EXTRA_SYMBOLS="$(DISPLAY_EXTRA_SYMVERS)"
 
 all: modules
+	@:
 
 modules_install:
 	$(MAKE) INSTALL_MOD_STRIP=1 -C $(KERNEL_SRC) M=$(M) modules_install

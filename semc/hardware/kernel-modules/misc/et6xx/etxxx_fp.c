@@ -83,7 +83,7 @@ static struct egis_key_map_t key_maps[] = {
 };
 
 int egisfp_probe(struct platform_device *pdev);
-int egisfp_remove(struct platform_device *pdev);
+void egisfp_remove(struct platform_device *pdev);
 
 /* -------------------------------------------------------------------- */
 
@@ -1227,14 +1227,14 @@ const struct file_operations egisfp_fops = {
 	.compat_ioctl = egisfp_compat_ioctl,
 	.open = egisfp_open,
 	.release = egisfp_release,
-	.llseek = no_llseek,
+	.llseek = noop_llseek,
 	.poll = egisfp_interrupt_poll};
 
 /*-------------------------------------------------------------------------*/
 struct class *egisfp_class;
 /*-------------------------------------------------------------------------*/
 
-int egisfp_remove(struct platform_device *pdev)
+void egisfp_remove(struct platform_device *pdev)
 {
 	struct device *dev = &pdev->dev;
 	struct egisfp_dev_t *egis_dev = dev_get_drvdata(dev);
@@ -1263,7 +1263,6 @@ int egisfp_remove(struct platform_device *pdev)
 	unregister_chrdev(EGIS_FP_MAJOR, egisfp_driver.driver.name);
 
 	g_data = NULL;
-	return 0;
 }
 
 int egisfp_probe(struct platform_device *pdev)

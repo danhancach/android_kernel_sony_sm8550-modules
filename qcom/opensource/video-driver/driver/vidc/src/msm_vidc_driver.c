@@ -6,6 +6,7 @@
 
 #include <linux/iommu.h>
 #include <linux/workqueue.h>
+#include <linux/vmalloc.h>
 #include "msm_media_info.h"
 
 #include "msm_vidc_driver.h"

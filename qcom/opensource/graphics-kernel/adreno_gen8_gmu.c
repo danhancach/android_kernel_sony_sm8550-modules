@@ -12,6 +12,7 @@
 #include <linux/firmware.h>
 #include <linux/interconnect.h>
 #include <linux/io.h>
+#include <linux/vmalloc.h>
 #include <linux/kobject.h>
 #include <linux/of_platform.h>
 #include <linux/regulator/consumer.h>
@@ -2353,7 +2354,7 @@ int gen8_gmu_probe(struct kgsl_device *device,
 
 	device->gmu_core.pdev = pdev;
 
-	dma_set_coherent_mask(&device->gmu_core.pdev->dev, DMA_BIT_MASK(64));
+	dma_set_coherent_mask(&device->gmu_core.pdev->dev, ~0ULL);
 	device->gmu_core.pdev->dev.dma_mask =
 			&device->gmu_core.pdev->dev.coherent_dma_mask;
 	set_dma_ops(GMU_PDEV_DEV(device), NULL);
@@ -3188,10 +3189,9 @@ static int gen8_gmu_probe_dev(struct platform_device *pdev)
 	return component_add(&pdev->dev, &gen8_gmu_component_ops);
 }
 
-static int gen8_gmu_remove_dev(struct platform_device *pdev)
+static void gen8_gmu_remove_dev(struct platform_device *pdev)
 {
 	component_del(&pdev->dev, &gen8_gmu_component_ops);
-	return 0;
 }
 
 static const struct of_device_id gen8_gmu_match_table[] = {

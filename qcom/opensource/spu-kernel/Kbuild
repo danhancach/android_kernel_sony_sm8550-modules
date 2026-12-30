@@ -1,10 +1,9 @@
 # SPDX-License-Identifier: GPL-2.0-only
 
 
-ifeq ($(CONFIG_QCOM_SPSS), m)
-        include $(SPU_ROOT)/config/gki_spu.conf
-        LINUXINCLUDE += -include $(SPU_ROOT)/config/gki_spuconf.h
-endif
+# Luon nap gki_spu.conf vi CONFIG_QCOM_SPSS=m duoc qcom/soc bat ngoai cay, khong co trong KERNEL_OBJ/.config
+include $(SPU_ROOT)/config/gki_spu.conf
+LINUXINCLUDE += -include $(SPU_ROOT)/config/gki_spuconf.h
 
 LINUXINCLUDE += -I$(SPU_ROOT)/include/uapi
 

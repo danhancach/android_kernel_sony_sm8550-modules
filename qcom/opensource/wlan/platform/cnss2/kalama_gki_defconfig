@@ -5,3 +5,5 @@ CONFIG_CNSS_QMI_SVC=m
 CONFIG_CNSS_PLAT_IPC_QMI_SVC=m
 CONFIG_WCNSS_MEM_PRE_ALLOC=m
 CONFIG_CNSS_HW_SECURE_DISABLE=y
+# qcom/soc build pci-msm-drv ngoai cay nen can bat CONFIG_PCI_MSM=m o day de cnss2 link pci_qcom.o
+CONFIG_PCI_MSM=m

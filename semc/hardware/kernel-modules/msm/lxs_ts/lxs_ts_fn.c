@@ -541,8 +541,8 @@ static struct lxs_ts *lxs_ts_init(struct device *dev, const struct lxs_ts_entry_
 
 	ts->chip_type = entry_data->chip_type;
 
-	strlcpy(ts->chip_id, entry_data->chip_id, sizeof(ts->chip_id));
-	strlcpy(ts->chip_name, entry_data->chip_name, sizeof(ts->chip_name));
+	strscpy(ts->chip_id, entry_data->chip_id, sizeof(ts->chip_id));
+	strscpy(ts->chip_name, entry_data->chip_name, sizeof(ts->chip_name));
 
 	ts->max_finger = (entry_data->max_finger) ? entry_data->max_finger : MAX_FINGER;
 
@@ -920,8 +920,8 @@ static int lxs_ts_spi_init(struct lxs_ts *ts)
 		freq_to_khz_top(spi->max_speed_hz),
 		spi->mode,
 		spi->bits_per_word,
-		spi->chip_select,
-		dev_name(&spi->master->dev));
+		spi_get_chipselect(spi, 0),
+		dev_name(&spi->controller->dev));
 
 	return 0;
 }
@@ -999,7 +999,7 @@ static int lxs_ts_spi_probe(struct spi_device *spi)
 		dev_name(dev->parent->parent),
 		dev_name(dev->parent), dev_name(dev));
 
-	if (spi->master->flags & SPI_MASTER_HALF_DUPLEX) {
+	if (spi->controller->flags & SPI_CONTROLLER_HALF_DUPLEX) {
 		t_dev_err(dev, "spi: Full duplex not supported by master\n");
 		return -EIO;
 	}

@@ -68,8 +68,8 @@ LINUXINCLUDE +=                                 \
 	$(addprefix -I,$(cam_include_dirs))         \
 	-I$(CAMERA_KERNEL_ROOT)/include/uapi/camera \
 	-I$(CAMERA_KERNEL_ROOT)/
-# Optional include directories
-ccflags-$(CONFIG_MSM_GLOBAL_SYNX) += -I$(srctree)/drivers/media/platform/msm/synx
+# Tro synx_api.h ve out-of-tree qcom/soc va tat canh bao format-truncation Clang 19+
+ccflags-y += -I$(CAMERA_KERNEL_ROOT)/../../soc/drivers/media/platform/msm/synx -Wno-format-truncation
 
 # After creating lists, add content of 'ccflags-m' variable to 'ccflags-y' one.
 ccflags-y += ${ccflags-m}

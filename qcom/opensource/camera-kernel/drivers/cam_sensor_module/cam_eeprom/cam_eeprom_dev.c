@@ -173,7 +173,7 @@ static int cam_eeprom_init_subdev(struct cam_eeprom_ctrl_t *e_ctrl)
 
 	e_ctrl->v4l2_dev_str.internal_ops = &cam_eeprom_internal_ops;
 	e_ctrl->v4l2_dev_str.ops = &cam_eeprom_subdev_ops;
-	strlcpy(e_ctrl->device_name, CAM_EEPROM_NAME,
+	strscpy(e_ctrl->device_name, CAM_EEPROM_NAME,
 		sizeof(e_ctrl->device_name));
 	e_ctrl->v4l2_dev_str.name = e_ctrl->device_name;
 	e_ctrl->v4l2_dev_str.sd_flags =
@@ -646,6 +646,12 @@ static const struct of_device_id cam_eeprom_dt_match[] = {
 
 MODULE_DEVICE_TABLE(of, cam_eeprom_dt_match);
 
+/* Linux 6.12 platform_driver.remove tra ve void */
+static void cam_eeprom_platform_driver_remove_compat(struct platform_device *pdev)
+{
+	cam_eeprom_platform_driver_remove(pdev);
+}
+
 struct platform_driver cam_eeprom_platform_driver = {
 	.driver = {
 		.name = "qcom,eeprom",
@@ -654,7 +660,7 @@ struct platform_driver cam_eeprom_platform_driver = {
 		.suppress_bind_attrs = true,
 	},
 	.probe = cam_eeprom_platform_driver_probe,
-	.remove = cam_eeprom_platform_driver_remove,
+	.remove = cam_eeprom_platform_driver_remove_compat,
 };
 
 static const struct i2c_device_id cam_eeprom_i2c_id[] = {
