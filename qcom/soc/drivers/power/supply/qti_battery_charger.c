@@ -1123,6 +1123,9 @@ static void handle_notification(struct battery_chg_dev *bcdev, void *data,
 		bcdev->usb_active[USB_1_PORT_ID] = true;
 		pst = &bcdev->psy_list[PSY_TYPE_USB];
 		schedule_work(&bcdev->usb_type_work);
+		/* Xperia batmon: lam moi battery psy de cap nhat EXTRA_PLUGGED va charge_counter */
+		if (bcdev->psy_list[PSY_TYPE_BATTERY].psy)
+			power_supply_changed(bcdev->psy_list[PSY_TYPE_BATTERY].psy);
 		break;
 	case BC_USB_STATUS_GET(USB_2_PORT_ID):
 		if (bcdev->num_usb_ports < 2) {
@@ -1136,6 +1139,9 @@ static void handle_notification(struct battery_chg_dev *bcdev, void *data,
 		break;
 	case BC_WLS_STATUS_GET:
 		pst = &bcdev->psy_list[PSY_TYPE_WLS];
+		/* Xperia batmon: lam moi battery psy khi trang thai sac khong day thay doi */
+		if (bcdev->psy_list[PSY_TYPE_BATTERY].psy)
+			power_supply_changed(bcdev->psy_list[PSY_TYPE_BATTERY].psy);
 		break;
 	default:
 		break;
@@ -1346,6 +1352,20 @@ static int usb_psy_get_prop(struct power_supply *psy,
 	pval->intval = pst->prop[prop_id];
 	if (prop == POWER_SUPPLY_PROP_TEMP)
 		pval->intval = DIV_ROUND_CLOSEST((int)pval->intval, 10);
+
+	/* Sony: bao USB offline khi USB_ADAP_TYPE van la UNKNOWN */
+	if (prop == POWER_SUPPLY_PROP_ONLINE) {
+		rc = read_property_id(bcdev, pst, USB_ADAP_TYPE);
+		if (rc < 0) {
+			pr_err("Failed to read prop USB_ADAP_TYPE, rc=%d\n", rc);
+			return 0;
+		}
+
+		if (pval->intval && pst->prop[USB_ADAP_TYPE] == POWER_SUPPLY_USB_TYPE_UNKNOWN) {
+			pr_debug("Since usb_type property is unknown, set online property to 0\n");
+			pval->intval = 0;
+		}
+	}
 
 	return 0;
 }
@@ -1660,8 +1680,7 @@ static int battery_psy_get_prop(struct power_supply *psy,
 		break;
 	case POWER_SUPPLY_PROP_CAPACITY:
 		pval->intval = DIV_ROUND_CLOSEST(pst->prop[prop_id], 100);
-		if (IS_ENABLED(CONFIG_QTI_PMIC_GLINK_CLIENT_DEBUG) &&
-		   (bcdev->fake_soc >= 0 && bcdev->fake_soc <= 100))
+		if (bcdev->fake_soc >= 0 && bcdev->fake_soc <= 100)
 			pval->intval = bcdev->fake_soc;
 		break;
 	case POWER_SUPPLY_PROP_TEMP:
@@ -1743,6 +1762,44 @@ static const struct power_supply_desc batt_psy_desc = {
 	.type			= POWER_SUPPLY_TYPE_BATTERY,
 	.properties		= battery_props,
 	.num_properties		= ARRAY_SIZE(battery_props),
+	.get_property		= battery_psy_get_prop,
+	.set_property		= battery_psy_set_prop,
+	.property_is_writeable	= battery_psy_prop_is_writeable,
+};
+
+/* Firmware sac Kalama tu choi prop_id 26/27 (rc=514) nen bo khoi danh sach */
+static const enum power_supply_property kalama_battery_props[] = {
+	POWER_SUPPLY_PROP_STATUS,
+	POWER_SUPPLY_PROP_HEALTH,
+	POWER_SUPPLY_PROP_PRESENT,
+	POWER_SUPPLY_PROP_CHARGE_TYPE,
+	POWER_SUPPLY_PROP_CAPACITY,
+	POWER_SUPPLY_PROP_VOLTAGE_OCV,
+	POWER_SUPPLY_PROP_VOLTAGE_NOW,
+	POWER_SUPPLY_PROP_VOLTAGE_MAX,
+	POWER_SUPPLY_PROP_CURRENT_NOW,
+	POWER_SUPPLY_PROP_CHARGE_CONTROL_LIMIT,
+	POWER_SUPPLY_PROP_CHARGE_CONTROL_LIMIT_MAX,
+	POWER_SUPPLY_PROP_CHARGE_CONTROL_START_THRESHOLD,
+	POWER_SUPPLY_PROP_TEMP,
+	POWER_SUPPLY_PROP_TECHNOLOGY,
+	POWER_SUPPLY_PROP_CHARGE_COUNTER,
+	POWER_SUPPLY_PROP_CYCLE_COUNT,
+	POWER_SUPPLY_PROP_CHARGE_FULL_DESIGN,
+	POWER_SUPPLY_PROP_CHARGE_FULL,
+	POWER_SUPPLY_PROP_MODEL_NAME,
+	POWER_SUPPLY_PROP_TIME_TO_FULL_AVG,
+	POWER_SUPPLY_PROP_TIME_TO_FULL_NOW,
+	POWER_SUPPLY_PROP_TIME_TO_EMPTY_AVG,
+	POWER_SUPPLY_PROP_POWER_NOW,
+	POWER_SUPPLY_PROP_POWER_AVG,
+};
+
+static const struct power_supply_desc kalama_batt_psy_desc = {
+	.name			= "battery",
+	.type			= POWER_SUPPLY_TYPE_BATTERY,
+	.properties		= kalama_battery_props,
+	.num_properties		= ARRAY_SIZE(kalama_battery_props),
 	.get_property		= battery_psy_get_prop,
 	.set_property		= battery_psy_set_prop,
 	.property_is_writeable	= battery_psy_prop_is_writeable,
@@ -2389,7 +2446,7 @@ static ssize_t fake_soc_store(const struct class *c,
 	bcdev->fake_soc = val;
 	pr_debug("Set fake soc to %d\n", val);
 
-	if (IS_ENABLED(CONFIG_QTI_PMIC_GLINK_CLIENT_DEBUG) && pst->psy)
+	if (pst->psy)
 		power_supply_changed(pst->psy);
 
 	return count;
@@ -2718,7 +2775,7 @@ static int battery_chg_parse_dt(struct battery_chg_dev *bcdev)
 	if (rc < 0) {
 		pr_err("Failed to read prop BATT_CHG_CTRL_LIM_MAX, rc=%d\n",
 			rc);
-		return rc;
+		return -EPROBE_DEFER;
 	}
 
 	rc = of_property_count_elems_of_size(node, "qcom,thermal-mitigation",
@@ -3269,6 +3326,11 @@ static struct battery_charger_config default_config = {
 	.batt_psy_desc = &batt_psy_desc,
 };
 
+static struct battery_charger_config kalama_config = {
+	.opcode = BC_SHUTDOWN_NOTIFY,
+	.batt_psy_desc = &kalama_batt_psy_desc,
+};
+
 static struct battery_charger_config canoe_config = {
 	.opcode = BC_SHUTDOWN_NOTIFY_V2,
 	.batt_psy_desc = &batt_psy_desc,
@@ -3281,6 +3343,7 @@ static struct battery_charger_config x1e80100_config = {
 
 static const struct of_device_id battery_chg_match_table[] = {
 	{ .compatible = "qcom,battery-charger", .data = (void *)&default_config},
+	{ .compatible = "qcom,kalama-battery-charger", .data = (void *)&kalama_config},
 	{ .compatible = "qcom,pmw6100-battery-charger", .data = (void *)&default_config},
 	{ .compatible = "qcom,canoe-battery-charger", .data = (void *)&canoe_config},
 	{ .compatible = "qcom,x1e80100-battery-charger", .data = (void *)&x1e80100_config},

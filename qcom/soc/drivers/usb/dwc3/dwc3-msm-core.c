@@ -94,9 +94,6 @@
 /* Global USB2 PHY Configuration Register */
 #define DWC3_GUSB2PHYCFG_EUSB2OPMODE	BIT(14)
 
-/* Thanh ghi cau hinh USB2 PHY toan cuc */
-#define DWC3_GUSB2PHYCFG_EUSB2OPMODE	BIT(14)
-
 /* AHB2PHY register offsets */
 #define PERIPH_SS_AHB2PHY_TOP_CFG 0x10
 
@@ -7823,17 +7820,6 @@ static int dwc3_otg_start_host(struct dwc3_msm *mdwc, int on)
 		 */
 		if (mdwc->use_eusb2_phy) {
 			reg = dwc3_msm_read_reg(mdwc->base, DWC3_GUSB2PHYCFG(0));
-			dwc3_msm_write_reg(mdwc->base, DWC3_GUSB2PHYCFG(0),
-				reg | DWC3_GUSB2PHYCFG_EUSB2OPMODE);
-		}
-
-		/*
-		 * Ghi GUSB2PHYCFG.eUSB2OPMODE = 1 de sua loi tuan thu USB2 host
-		 * khi phat lenh TEST_J / TEST_K cho D+ / D- high.
-		 */
-		if (mdwc->use_eusb2_phy) {
-			u32 reg = dwc3_msm_read_reg(mdwc->base, DWC3_GUSB2PHYCFG(0));
-
 			dwc3_msm_write_reg(mdwc->base, DWC3_GUSB2PHYCFG(0),
 				reg | DWC3_GUSB2PHYCFG_EUSB2OPMODE);
 		}

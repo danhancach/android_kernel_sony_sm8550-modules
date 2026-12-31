@@ -21,7 +21,8 @@
 #define MSG_OWNER_USBC_PAN	32780
 #define MSG_TYPE_REQ_RESP	1
 
-#define NOTIFY_PAYLOAD_SIZE	16
+/* ADSP Sony Kalama gui payload thong bao USB-C altmode 20 byte */
+#define NOTIFY_PAYLOAD_SIZE	20
 #define USBC_WRITE_BUFFER_SIZE	8
 
 #define USBC_CMD_WRITE_REQ	0x15
