@@ -621,6 +621,8 @@ static void handle_sys_error(enum hal_command_response cmd, void *data)
 
 	cur_state = core->state;
 	core->state = CVP_CORE_UNINIT;
+	/* Xoa completion cu khi core reset ve UNINIT tranh doc nham */
+	reinit_completion(&core->completions[SYS_MSG_INDEX(HAL_SYS_INIT_DONE)]);
 	dprintk(CVP_WARN, "SYS_ERROR received for core %pK cmd %x\n",
 			core, cmd);
 	mutex_lock(&core->clk_lock);
@@ -942,6 +944,13 @@ int msm_cvp_comm_check_core_init(struct msm_cvp_core *core)
 				core->id, core->state);
 		goto exit;
 	}
+	/* Chan race condition khi handle_sys_error vua reset core ve UNINIT */
+	if (core->state < CVP_CORE_INIT) {
+		dprintk(CVP_ERR, "%s: CVP core %d reset to state %d before init done\n",
+				__func__, core->id, core->state);
+		rc = -EIO;
+		goto exit;
+	}
 	dprintk(CVP_CORE, "Waiting for SYS_INIT_DONE\n");
 	rc = wait_for_completion_timeout(
 		&core->completions[SYS_MSG_INDEX(HAL_SYS_INIT_DONE)],
@@ -1011,6 +1020,8 @@ static int msm_comm_init_core(struct msm_cvp_inst *inst)
 			__func__);
 	}
 	dprintk(CVP_CORE, "%s: core %pK\n", __func__, core);
+	/* Bao dam moi lan core_init moi deu cho HAL_SYS_INIT_DONE tuoi */
+	reinit_completion(&core->completions[SYS_MSG_INDEX(HAL_SYS_INIT_DONE)]);
 	rc = call_hfi_op(hdev, core_init, hdev->hfi_device_data);
 	if (rc) {
 		dprintk(CVP_ERR, "Failed to init core, id = %d\n",

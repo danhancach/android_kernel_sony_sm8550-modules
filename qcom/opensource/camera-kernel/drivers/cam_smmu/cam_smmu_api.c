@@ -2010,6 +2010,8 @@ int cam_smmu_reserve_buf_region(enum cam_smmu_region_id region,
 	}
 
 	buf_info->buf = buf;
+	/* Tang refcount can xung voi dma_buf_put tai err_put va release_buf_region */
+	get_dma_buf(buf_info->buf);
 	buf_info->attach = dma_buf_attach(buf_info->buf,
 		cb_info->dev);
 	if (IS_ERR_OR_NULL(buf_info->attach)) {
