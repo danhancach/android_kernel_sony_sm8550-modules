@@ -406,8 +406,7 @@ static int __init_power_domains(struct msm_vidc_core *core)
 	for (cnt = 0; cnt < opp_count; cnt++)
 		d_vpr_h("%s: opp name %s\n", __func__, opp_tbl[cnt]);
 
-	/* populate opp power domains(for rails) */
-	rc = devm_pm_opp_attach_genpd(&core->pdev->dev, opp_tbl, &opp_vdevs);
+	/* Linux 6.18 bo devm_pm_opp_attach_genpd */
 	rc = -EINVAL;
 	if (rc)
 		return rc;

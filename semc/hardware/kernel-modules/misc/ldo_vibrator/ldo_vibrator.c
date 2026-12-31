@@ -240,8 +240,9 @@ static int ldo_vibrator_probe(struct platform_device *pdev)
 	mutex_init(&data->lock);
 	INIT_WORK(&data->work, ldo_vibrator_vib_work);
 
-	hrtimer_init(&data->vib_timer, CLOCK_MONOTONIC, HRTIMER_MODE_REL);
-	data->vib_timer.function = ldo_vibrator_vib_timer;
+	/* Linux 6.15+ thay hrtimer_init bang hrtimer_setup */
+	hrtimer_setup(&data->vib_timer, ldo_vibrator_vib_timer,
+		      CLOCK_MONOTONIC, HRTIMER_MODE_REL);
 
 	data->led_dev.name = "vibrator";
 	data->led_dev.brightness_get = ldo_vibrator_brightness_get;

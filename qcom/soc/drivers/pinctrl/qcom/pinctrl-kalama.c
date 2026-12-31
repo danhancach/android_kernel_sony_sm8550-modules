@@ -2516,7 +2516,7 @@ static struct platform_driver kalama_pinctrl_driver = {
 		.of_match_table = kalama_pinctrl_of_match,
 	},
 	.probe = kalama_pinctrl_probe,
-	.remove_new = msm_pinctrl_remove,
+	.remove = msm_pinctrl_remove,
 };
 
 static int __init kalama_pinctrl_init(void)

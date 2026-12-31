@@ -2547,8 +2547,9 @@ static int kgsl_iommu_setup_context(struct kgsl_mmu *mmu,
 	dev_set_drvdata(&pdev->dev, &context->adreno_smmu);
 
 	/* Create a new context */
-	context->domain = iommu_domain_alloc(&platform_bus_type);
-	if (!context->domain) {
+	context->domain = iommu_paging_domain_alloc(&pdev->dev);
+	if (IS_ERR_OR_NULL(context->domain)) {
+		context->domain = NULL;
 		/*FIXME: Put back the pdev here? */
 		return -ENODEV;
 	}
@@ -2691,8 +2692,9 @@ static int iommu_probe_secure_context(struct kgsl_device *device,
 	context->pdev = pdev;
 	ratelimit_default_init(&context->ratelimit);
 
-	context->domain = iommu_domain_alloc(&platform_bus_type);
-	if (!context->domain) {
+	context->domain = iommu_paging_domain_alloc(&pdev->dev);
+	if (IS_ERR_OR_NULL(context->domain)) {
+		context->domain = NULL;
 		/* FIXME: put away the device */
 		return -ENODEV;
 	}

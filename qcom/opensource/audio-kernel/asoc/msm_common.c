@@ -501,7 +501,7 @@ int msm_common_snd_hw_params(struct snd_pcm_substream *substream,
 				for_each_rtd_codec_dais(rtd, i, codec_dai) {
 					component = codec_dai->component;
 					snd_soc_dai_set_fmt(codec_dai,
-							SND_SOC_DAIFMT_CBS_CFS |
+							SND_SOC_DAIFMT_CBC_CFC |
 							SND_SOC_DAIFMT_I2S);
 					snd_soc_component_set_sysclk(component, 0, 0,
 							intf_clk_cfg.clk_freq_in_hz,

@@ -240,8 +240,9 @@ int gmu_core_iommu_init(struct kgsl_device *device)
 	struct device *gmu_pdev_dev = GMU_PDEV_DEV(device);
 	int ret;
 
-	device->gmu_core.domain = iommu_domain_alloc(&platform_bus_type);
-	if (!device->gmu_core.domain) {
+	device->gmu_core.domain = iommu_paging_domain_alloc(gmu_pdev_dev);
+	if (IS_ERR_OR_NULL(device->gmu_core.domain)) {
+		device->gmu_core.domain = NULL;
 		dev_err(gmu_pdev_dev, "Unable to allocate GMU IOMMU domain\n");
 		return -ENODEV;
 	}

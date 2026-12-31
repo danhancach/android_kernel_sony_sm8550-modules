@@ -228,12 +228,10 @@ static struct file *msm_cvp_fget(unsigned int fd, struct task_struct *task,
 	if (!files)
 		return NULL;
 
-	/* Linux 6.12 chi export task_lookup_next_fdget_rcu trong GKI */
+	/* Linux 6.18 dung fget_task_next thay task_lookup_next_fdget_rcu */
 	unsigned int next_fd = fd;
 
-	rcu_read_lock();
-	file = task_lookup_next_fdget_rcu(task, &next_fd);
-	rcu_read_unlock();
+	file = fget_task_next(task, &next_fd);
 	if (file && (next_fd != fd || (file->f_mode & mask))) {
 		fput(file);
 		file = NULL;

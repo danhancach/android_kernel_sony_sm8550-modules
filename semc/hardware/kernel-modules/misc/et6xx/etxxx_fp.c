@@ -111,7 +111,7 @@ static struct platform_driver egisfp_driver = {
 
 /* ------------------------------ Interrupt -----------------------------*/
 
-void egisfp_interrupt_enable(struct egisfp_dev_t *egis_dev, int enable_mode)
+static void egisfp_interrupt_enable(struct egisfp_dev_t *egis_dev, int enable_mode)
 {
 	unsigned long irqflags;
 	if (egis_dev->request_irq_done == 0)
@@ -150,9 +150,9 @@ void egisfp_interrupt_enable(struct egisfp_dev_t *egis_dev, int enable_mode)
 static DECLARE_WAIT_QUEUE_HEAD(interrupt_waitq);
 
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 14, 0)
-void egisfp_interrupt_timer_call(struct timer_list *t)
+static void egisfp_interrupt_timer_call(struct timer_list *t)
 {
-	struct egisfp_interrupt_desc_t *fps_int = from_timer(fps_int, t, timer);
+	struct egisfp_interrupt_desc_t *fps_int = timer_container_of(fps_int, t, timer);
 	struct egisfp_dev_t *egis_dev;
 
 	egis_dev = container_of(fps_int, struct egisfp_dev_t, fps_ints);
@@ -192,7 +192,7 @@ void egisfp_interrupt_timer_call(unsigned long _data)
 	wake_up_interruptible(&interrupt_waitq);
 }
 #endif
-irqreturn_t fp_eint_func(int irq, void *dev_id)
+static irqreturn_t fp_eint_func(int irq, void *dev_id)
 {
 	struct egisfp_dev_t *egis_dev = dev_id;
 	if (!egis_dev->fps_ints.int_count)
@@ -203,7 +203,7 @@ irqreturn_t fp_eint_func(int irq, void *dev_id)
 	return IRQ_HANDLED;
 }
 
-irqreturn_t fp_eint_func_ll(int irq, void *dev_id)
+static irqreturn_t fp_eint_func_ll(int irq, void *dev_id)
 {
 	struct egisfp_dev_t *egis_dev = dev_id;
 	INFO_PRINT(" %s \n", __func__);
@@ -368,7 +368,7 @@ int egisfp_interrupt_free(struct egisfp_dev_t *egis_dev)
 {
 	DEBUG_PRINT(" %s \n", __func__);
 	egisfp_interrupt_enable(egis_dev, 0);
-	del_timer_sync(&egis_dev->fps_ints.timer);
+	timer_delete_sync(&egis_dev->fps_ints.timer);
 	egis_dev->fps_ints.finger_on = 0;
 	return 0;
 }
@@ -659,7 +659,7 @@ static void egis_get_io_stus(struct egisfp_dev_t *egis_dev)
 }
 
 
-long egisfp_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
+static long egisfp_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
 {
 	int retval = 0;
 	struct egisfp_dev_t *egis_dev = NULL;
@@ -790,7 +790,7 @@ long egisfp_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
 }
 
 #ifdef CONFIG_COMPAT
-long egisfp_compat_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
+static long egisfp_compat_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
 {
 	return egisfp_ioctl(filp, cmd, (unsigned long)compat_ptr(arg));
 }
@@ -798,7 +798,7 @@ long egisfp_compat_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
 #define egisfp_compat_ioctl NULL
 #endif /* CONFIG_COMPAT */
 
-int egisfp_open(struct inode *inode, struct file *filp)
+static int egisfp_open(struct inode *inode, struct file *filp)
 {
 	struct egisfp_dev_t *egis_dev = NULL;
 	int status = -ENXIO;
@@ -845,7 +845,7 @@ int egisfp_open(struct inode *inode, struct file *filp)
 	return status;
 }
 
-int egisfp_release(struct inode *inode, struct file *filp)
+static int egisfp_release(struct inode *inode, struct file *filp)
 {
 	struct egisfp_dev_t *egis_dev;
 	DEBUG_PRINT(" %s \n", __func__);
@@ -1243,7 +1243,7 @@ void egisfp_remove(struct platform_device *pdev)
 	{
 		free_irq(egis_dev->gpio_irq, egis_dev);
 	}
-	del_timer_sync(&egis_dev->fps_ints.timer);
+	timer_delete_sync(&egis_dev->fps_ints.timer);
 
 	device_init_wakeup(&egis_dev->dd->dev, 0);
 
@@ -1390,7 +1390,7 @@ egistec_probe_failed:
 	return status;
 }
 
-int __init egisfp_init(void)
+static int __init egisfp_init(void)
 {
 	int status;
 	INFO_PRINT(" %s : module init \n", __func__);
@@ -1403,7 +1403,7 @@ int __init egisfp_init(void)
 	INFO_PRINT(" %s : module init OK ! \n", __func__);
 	return status;
 }
-void __exit egisfp_exit(void)
+static void __exit egisfp_exit(void)
 {
 	INFO_PRINT("module exit \n");
 	platform_driver_unregister(&egisfp_driver);

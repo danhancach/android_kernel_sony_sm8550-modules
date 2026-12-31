@@ -2315,7 +2315,7 @@ static int cs35l45_buffer_update_avail(struct cs35l45_private *cs35l45)
 
 static int cs35l45_compr_pointer(struct snd_soc_component *component,
 				 struct snd_compr_stream *stream,
-				 struct snd_compr_tstamp *tstamp)
+				 struct snd_compr_tstamp64 *tstamp)
 {
 	struct cs35l45_compr *compr = stream->runtime->private_data;
 	struct wm_adsp *dsp = compr->dsp;

@@ -1223,7 +1223,7 @@ static inline void lxs_ts_watchdog_init(struct lxs_ts *ts){	}
 static inline void lxs_ts_watchdog_free(struct lxs_ts *ts){	}
 #endif	/* __LXS_SUPPORT_WATCHDOG */
 
-int lxs_ts_suspend(struct lxs_ts *ts)
+static int lxs_ts_suspend(struct lxs_ts *ts)
 {
 	int ret = 0;
 
@@ -1248,7 +1248,7 @@ int lxs_ts_suspend(struct lxs_ts *ts)
 	return 0;
 }
 
-int lxs_ts_resume(struct lxs_ts *ts)
+static int lxs_ts_resume(struct lxs_ts *ts)
 {
 	int ret = 0;
 

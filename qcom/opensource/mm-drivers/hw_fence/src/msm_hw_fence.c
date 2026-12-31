@@ -774,6 +774,9 @@ int msm_hw_fence_dump_fence(void *client_handle, struct dma_fence *fence)
 EXPORT_SYMBOL_GPL(msm_hw_fence_dump_fence);
 #endif /* CONFIG_DEBUG_FS */
 
+/* Khai bao prototype cho Linux 6.18 (-Wmissing-prototypes) */
+int msm_hw_fence_driver_doorbell_sim(u64 db_mask);
+
 /* Function used for simulation purposes only. */
 int msm_hw_fence_driver_doorbell_sim(u64 db_mask)
 {

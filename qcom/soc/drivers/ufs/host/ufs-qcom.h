@@ -612,6 +612,11 @@ struct ufs_qcom_host {
 	unsigned int boost_monitor_timer;
 	u32 min_boost_thres;
 	u32 max_boost_thres;
+	/* Luu resource MCQ cuc bo tren 6.18 (thay hba->res[RES_*] da bo) */
+	struct resource *ufs_mem_res;
+	struct resource *mcq_sqd_res;
+	void __iomem *mcq_sqd_base;
+	void __iomem *mcq_vs_base;
 };
 
 static inline u32
@@ -638,31 +643,7 @@ static inline bool is_shared_ice_supported(struct ufs_qcom_host *host)
 	return !!(host->caps & UFS_QCOM_CAP_SHARED_ICE);
 }
 
-/**
- * ufshcd_dme_rmw - get modify set a dme attribute
- * @hba - per adapter instance
- * @mask - mask to apply on read value
- * @val - actual value to write
- * @attr - dme attribute
- */
-static inline int ufshcd_dme_rmw(struct ufs_hba *hba, u32 mask,
-				 u32 val, u32 attr)
-{
-	u32 cfg = 0;
-	int err = 0;
-
-	err = ufshcd_dme_get(hba, UIC_ARG_MIB(attr), &cfg);
-	if (err)
-		goto out;
-
-	cfg &= ~mask;
-	cfg |= (val & mask);
-
-	err = ufshcd_dme_set(hba, UIC_ARG_MIB(attr), cfg);
-
-out:
-	return err;
-}
+/* ufshcd_dme_rmw da co san trong include/ufs/ufshcd.h cua 6.18 */
 
 /*
  *  IOCTL opcode for ufs queries has the following opcode after

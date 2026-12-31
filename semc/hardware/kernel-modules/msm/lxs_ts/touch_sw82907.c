@@ -84,6 +84,6 @@ MODULE_AUTHOR("kimhh@lxsemicon.com");
 MODULE_DESCRIPTION("LXS Touch SW82907 Driver");
 MODULE_VERSION(LXS_DRV_VERSION);
 MODULE_LICENSE("GPL");
-MODULE_IMPORT_NS(VFS_internal_I_am_really_a_filesystem_and_am_NOT_a_driver);
+MODULE_IMPORT_NS("VFS_internal_I_am_really_a_filesystem_and_am_NOT_a_driver");
 
 

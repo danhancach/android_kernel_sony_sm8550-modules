@@ -424,9 +424,9 @@ static const struct adreno_coresight gen7_coresight_cx = {
 	.groups = gen7_coresight_groups_cx,
 };
 
-static int name_match(struct device *dev, void *data)
+static int name_match(struct device *dev, const void *data)
 {
-	char *child_name = data;
+	const char *child_name = data;
 
 	return strcmp(child_name, dev_name(dev)) == 0;
 }

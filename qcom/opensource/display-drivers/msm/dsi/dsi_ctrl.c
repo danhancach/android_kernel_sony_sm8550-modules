@@ -2066,9 +2066,13 @@ static int dsi_ctrl_buffer_deinit(struct dsi_ctrl *dsi_ctrl)
 
 		msm_gem_put_iova(dsi_ctrl->tx_cmd_buf, aspace);
 
-		mutex_lock(&dsi_ctrl->drm_dev->struct_mutex);
-		msm_gem_free_object(dsi_ctrl->tx_cmd_buf);
-		mutex_unlock(&dsi_ctrl->drm_dev->struct_mutex);
+		{
+			struct msm_drm_private *priv = dsi_ctrl->drm_dev->dev_private;
+
+			mutex_lock(&priv->struct_mutex);
+			msm_gem_free_object(dsi_ctrl->tx_cmd_buf);
+			mutex_unlock(&priv->struct_mutex);
+		}
 		dsi_ctrl->tx_cmd_buf = NULL;
 	}
 

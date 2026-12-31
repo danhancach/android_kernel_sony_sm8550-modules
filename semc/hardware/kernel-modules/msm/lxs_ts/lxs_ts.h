@@ -1886,8 +1886,10 @@ struct lxs_ts_attribute {
 			= __ATTR(_name, 0664, _show, _store)
 
 #define TS_BIN_ATTR(_name, _show, _store, _size)	\
-		struct bin_attribute ts_bin_attr_##_name	\
+		const struct bin_attribute ts_bin_attr_##_name	\
 			= __BIN_ATTR(_name, 0664, _show, _store, _size)
+
+extern int lxs_hal_prd_sysfs(struct lxs_ts *ts, int on_off);
 
 static inline int touch_lookup_frame_tbl(int *table, int value)
 {

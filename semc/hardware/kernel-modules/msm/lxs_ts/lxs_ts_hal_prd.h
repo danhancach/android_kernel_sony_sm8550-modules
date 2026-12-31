@@ -733,7 +733,7 @@ static ssize_t prd_show_##_name(struct device *dev, char *buf)	\
 	return prd_show_common(dev, buf, PRD_CTRL_IDX_##_idx);	\
 }	\
 static ssize_t prd_show_bin_##_name(struct file *filp, struct kobject *kobj,	\
-			struct bin_attribute *bin_attr, \
+			const struct bin_attribute *bin_attr, \
 			char *buf, loff_t off, size_t count)	\
 {	\
 	struct lxs_ts *ts = container_of(kobj, struct lxs_ts, kobj);	\

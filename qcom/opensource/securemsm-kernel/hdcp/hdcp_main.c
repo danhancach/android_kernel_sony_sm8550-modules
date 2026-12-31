@@ -11,7 +11,7 @@ struct hdcp_ta_interface ta_interface;
 static DEFINE_MUTEX(hdcp1_mutex_g);
 static DEFINE_MUTEX(hdcp2_mutex_g);
 
-void select_interface(bool use_smcinvoke)
+static void select_interface(bool use_smcinvoke)
 {
 	if (use_smcinvoke) {
 		ta_interface.trusted_app_hdcp1_init = &hdcp1_init_smcinvoke;
@@ -58,7 +58,7 @@ void select_interface(bool use_smcinvoke)
 	}
 }
 
-int hdcp1_count_ones(u8 *array, u8 len)
+static int hdcp1_count_ones(u8 *array, u8 len)
 {
 	int i, j, count = 0;
 
@@ -208,6 +208,9 @@ void *hdcp2_init(u32 device_type)
 }
 EXPORT_SYMBOL_GPL(hdcp2_init);
 
+/* Khai bao prototype cho Linux 6.18 (-Wmissing-prototypes) */
+void hdcp2_set_hdcp_key_verify_retries(void *ctx, u32 max_hdcp_key_verify_retries);
+
 void hdcp2_set_hdcp_key_verify_retries(void *ctx, u32 max_hdcp_key_verify_retries)
 {
 	struct hdcp2_qsee_handle *handle = ctx;
@@ -235,6 +238,9 @@ void *hdcp1_init(void)
 	return data;
 }
 EXPORT_SYMBOL_GPL(hdcp1_init);
+
+/* Khai bao prototype cho Linux 6.18 (-Wmissing-prototypes) */
+void hdcp1_set_hdcp_key_verify_retries(void *ctx, u32 max_hdcp_key_verify_retries);
 
 void hdcp1_set_hdcp_key_verify_retries(void *ctx, u32 max_hdcp_key_verify_retries)
 {

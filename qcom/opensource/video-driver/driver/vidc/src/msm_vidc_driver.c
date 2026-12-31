@@ -3089,9 +3089,13 @@ int msm_vidc_v4l2_fh_init(struct msm_vidc_inst *inst)
 	else
 		return -EINVAL;
 
-	v4l2_fh_init(&inst->fh, &core->vdev[index].vdev);
-	inst->fh.ctrl_handler = &inst->ctrl_handler;
-	v4l2_fh_add(&inst->fh);
+	{
+		struct file dummy_filp = {};
+
+		v4l2_fh_init(&inst->fh, &core->vdev[index].vdev);
+		inst->fh.ctrl_handler = &inst->ctrl_handler;
+		v4l2_fh_add(&inst->fh, &dummy_filp);
+	}
 
 	return rc;
 }
@@ -3106,9 +3110,13 @@ int msm_vidc_v4l2_fh_deinit(struct msm_vidc_inst *inst)
 		return 0;
 	}
 
-	v4l2_fh_del(&inst->fh);
-	inst->fh.ctrl_handler = NULL;
-	v4l2_fh_exit(&inst->fh);
+	{
+		struct file dummy_filp = {};
+
+		v4l2_fh_del(&inst->fh, &dummy_filp);
+		inst->fh.ctrl_handler = NULL;
+		v4l2_fh_exit(&inst->fh);
+	}
 
 	return rc;
 }
@@ -3128,6 +3136,11 @@ static int vb2q_init(struct msm_vidc_inst *inst,
 	q->mem_ops = core->vb2_mem_ops;
 	q->drv_priv = inst;
 	q->copy_timestamp = 1;
+	/* Linux 6.18 yeu cau q->lock khac NULL khi khong co wait_prepare rieng */
+	if (!q->lock)
+		q->lock = &inst->ctx_q_lock;
+	if (!q->dev)
+		q->dev = &core->pdev->dev;
 	rc = vb2_queue_init(q);
 	if (rc)
 		i_vpr_e(inst, "%s: vb2_queue_init failed for type %d\n",

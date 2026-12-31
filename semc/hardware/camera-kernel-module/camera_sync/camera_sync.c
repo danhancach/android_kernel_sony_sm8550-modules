@@ -157,26 +157,12 @@ static bool camera_sync_timeline_fence_signaled(struct dma_fence *fence)
 {
 	struct camera_sync_timeline *parent = camera_sync_fence_parent(fence);
 
-	return !__dma_fence_is_later(fence->seqno, parent->value, fence->ops);
+	return !__dma_fence_is_later(fence, fence->seqno, parent->value);
 }
 
 static bool camera_sync_timeline_fence_enable_signaling(struct dma_fence *fence)
 {
 	return true;
-}
-
-static void camera_sync_timeline_fence_value_str(struct dma_fence *fence,
-				    char *str, int size)
-{
-	snprintf(str, size, "%llu", fence->seqno);
-}
-
-static void camera_sync_timeline_fence_timeline_value_str(struct dma_fence *fence,
-					     char *str, int size)
-{
-	struct camera_sync_timeline *parent = camera_sync_fence_parent(fence);
-
-	snprintf(str, size, "%d", parent->value);
 }
 
 static const struct dma_fence_ops timeline_fence_ops = {
@@ -186,8 +172,6 @@ static const struct dma_fence_ops timeline_fence_ops = {
 	.signaled = camera_sync_timeline_fence_signaled,
 	.wait = dma_fence_default_wait,
 	.release = camera_sync_timeline_fence_release,
-	.fence_value_str = camera_sync_timeline_fence_value_str,
-	.timeline_value_str = camera_sync_timeline_fence_timeline_value_str,
 };
 
 /**

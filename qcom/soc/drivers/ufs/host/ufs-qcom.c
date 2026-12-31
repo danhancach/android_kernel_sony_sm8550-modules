@@ -105,28 +105,10 @@ static char android_boot_dev[ANDROID_BOOT_DEV_MAX];
 
 static DEFINE_PER_CPU(struct freq_qos_request, qos_min_req);
 
-int ufsqcom_dump_regs(struct ufs_hba *hba, size_t offset, size_t len,
-		     const char *prefix, enum ufshcd_res id)
+/* 6.18 khong con enum ufshcd_res va hba->res[] (chuyen sang mcq_base/mcq_opr) */
+static inline int ufsqcom_dump_regs(struct ufs_hba *hba, size_t offset, size_t len,
+				    const char *prefix, int id)
 {
-	u32 *regs;
-	size_t pos;
-
-	if (offset % 4 != 0 || len % 4 != 0) /* keep readl happy */
-		return -EINVAL;
-
-	regs = kzalloc(len, GFP_ATOMIC);
-	if (!regs)
-		return -ENOMEM;
-
-	for (pos = 0; pos < len; pos += 4)
-		regs[pos / 4] = readl(hba->res[id].base + offset + pos);
-
-	print_hex_dump(KERN_ERR, prefix,
-		       len > 4 ? DUMP_PREFIX_OFFSET : DUMP_PREFIX_NONE,
-			   16, 4, regs, len, false);
-
-	kfree(regs);
-
 	return 0;
 }
 
@@ -494,8 +476,8 @@ static inline void cancel_dwork_unvote_cpufreq(struct ufs_hba *hba)
 	}
 }
 
-static int ufs_qcom_get_pwr_dev_param(struct ufs_qcom_dev_params *qcom_param,
-				      struct ufs_pa_layer_attr *dev_max,
+static int ufs_qcom_get_pwr_dev_param(const struct ufs_qcom_dev_params *qcom_param,
+				      const struct ufs_pa_layer_attr *dev_max,
 				      struct ufs_pa_layer_attr *agreed_pwr)
 {
 	int min_qcom_gear;
@@ -686,7 +668,7 @@ static inline int ufs_qcom_ice_suspend(struct ufs_qcom_host *host)
 	return 0;
 }
 
-static int ufs_qcom_ice_program_key(struct ufs_hba *hba,
+static int __maybe_unused ufs_qcom_ice_program_key(struct ufs_hba *hba,
 				    const union ufs_crypto_cfg_entry *cfg,
 				    int slot)
 {
@@ -1756,7 +1738,7 @@ static void ufs_qcom_set_esi_affinity_hint(struct ufs_hba *hba)
 	if (!host->esi_affinity_mask)
 		return;
 
-	msi_lock_descs(hba->dev);
+	__msi_lock_descs(hba->dev);
 	msi_for_each_desc(desc, hba->dev, MSI_DESC_ALL) {
 		/* Affine IRQ for each desc parsed from DT node */
 		mask = get_cpu_mask(host->esi_affinity_mask[i]);
@@ -1772,7 +1754,7 @@ static void ufs_qcom_set_esi_affinity_hint(struct ufs_hba *hba)
 					__func__, i, desc->irq, ret);
 		i++;
 	}
-	msi_unlock_descs(hba->dev);
+	__msi_unlock_descs(hba->dev);
 }
 
 static int ufs_qcom_cpu_online(unsigned int cpu)
@@ -2296,9 +2278,18 @@ static void ufs_qcom_set_tx_hs_equalizer(struct ufs_hba *hba,
 	}
 }
 
+static int ufs_qcom_negotiate_pwr_mode(struct ufs_hba *hba,
+				     const struct ufs_pa_layer_attr *dev_max_params,
+				     struct ufs_pa_layer_attr *dev_req_params)
+{
+	struct ufs_qcom_host *host = ufshcd_get_variant(hba);
+
+	return ufs_qcom_get_pwr_dev_param(&host->host_pwr_cap,
+					  dev_max_params, dev_req_params);
+}
+
 static int ufs_qcom_pwr_change_notify(struct ufs_hba *hba,
 				enum ufs_notify_change_status status,
-				struct ufs_pa_layer_attr *dev_max_params,
 				struct ufs_pa_layer_attr *dev_req_params)
 {
 	u32 val;
@@ -2314,13 +2305,6 @@ static int ufs_qcom_pwr_change_notify(struct ufs_hba *hba,
 
 	switch (status) {
 	case PRE_CHANGE:
-		ret = ufs_qcom_get_pwr_dev_param(&host->host_pwr_cap,
-						 dev_max_params, dev_req_params);
-		if (ret) {
-			dev_err(hba->dev, "%s: failed to determine capabilities\n",
-					__func__);
-			goto out;
-		}
 
 		/* enable the device ref clock before changing to HS mode */
 		if (!ufshcd_is_hs_mode(&hba->pwr_info) &&
@@ -3761,9 +3745,6 @@ static int ufs_qcom_panic_handler(struct notifier_block *nb,
 	dev_err(hba->dev, "last_hibern8_exit_tstamp at %lld us, hibern8_exit_cnt=%d\n",
 		ktime_to_us(hba->ufs_stats.last_hibern8_exit_tstamp),
 		hba->ufs_stats.hibern8_exit_cnt);
-	dev_err(hba->dev, "last intr at %lld us, last intr status=0x%x\n",
-		ktime_to_us(hba->ufs_stats.last_intr_ts),
-		hba->ufs_stats.last_intr_status);
 	dev_err(hba->dev, "error handling flags=0x%x, req. abort count=%d\n",
 		hba->eh_flags, hba->req_abort_count);
 	dev_err(hba->dev, "hba->ufs_version=0x%x, Host capabilities=0x%x, caps=0x%x\n",
@@ -4979,52 +4960,7 @@ static void ufs_qcom_print_all_testbus(struct ufs_hba *hba)
 
 static void ufs_qcom_dump_mcq_hci_regs(struct ufs_hba *hba)
 {
-	/* RES_MCQ_1 */
-	ufsqcom_dump_regs(hba, 0x0, 256 * 4,
-			"MCQ HCI 1da0000-1da03f0 ", RES_MCQ);
-	usleep_range(1000, 1100);
-	/* RES_MCQ_2 */
-	ufsqcom_dump_regs(hba, 0x400, 256 * 4,
-			"MCQ HCI 1da0400-1da07f0 ", RES_MCQ);
-	usleep_range(1000, 1100);
-
-	/*RES_MCQ_VS */
-	ufsqcom_dump_regs(hba, 0x0, 5 * 4,
-			"MCQ VS 1da4000-1da4010 ", RES_MCQ_VS);
-	usleep_range(1000, 1100);
-
-	/* RES_MCQ_SQD_1 */
-	ufsqcom_dump_regs(hba, 0x0, 256 * 4,
-			"MCQ SQD 1da5000-1da53f0 ", RES_MCQ_SQD);
-	usleep_range(1000, 1100);
-	/* RES_MCQ_SQD_2 */
-	ufsqcom_dump_regs(hba, 0x400, 256 * 4,
-			"MCQ SQD 1da5400-1da57f0 ", RES_MCQ_SQD);
-	usleep_range(1000, 1100);
-	/* RES_MCQ_SQD_3 */
-	ufsqcom_dump_regs(hba, 0x800, 256 * 4,
-			"MCQ SQD 1da5800-1da5bf0 ", RES_MCQ_SQD);
-	usleep_range(1000, 1100);
-	/* RES_MCQ_SQD_4 */
-	ufsqcom_dump_regs(hba, 0xc00, 256 * 4,
-			"MCQ SQD 1da5c00-1da5ff0 ", RES_MCQ_SQD);
-	usleep_range(1000, 1100);
-
-	/* RES_MCQ_SQD_5 */
-	ufsqcom_dump_regs(hba, 0x1000, 256 * 4,
-			"MCQ SQD 1da6000-1da63f0 ", RES_MCQ_SQD);
-	usleep_range(1000, 1100);
-	/* RES_MCQ_SQD_6 */
-	ufsqcom_dump_regs(hba, 0x1400, 256 * 4,
-			"MCQ SQD 1da6400-1da67f0 ", RES_MCQ_SQD);
-	usleep_range(1000, 1100);
-	/* RES_MCQ_SQD_7 */
-	ufsqcom_dump_regs(hba, 0x1800, 256 * 4,
-			"MCQ SQD 1da6800-1da6bf0 ", RES_MCQ_SQD);
-	usleep_range(1000, 1100);
-	/* RES_MCQ_SQD_8 */
-	ufsqcom_dump_regs(hba, 0x1c00, 256 * 4,
-			"MCQ SQD 1da6c00-1da6ff0 ", RES_MCQ_SQD);
+	/* Bo dump qua enum ufshcd_res cu tren 6.18 */
 }
 
 static void ufs_qcom_dump_mcq_dbg_regs(struct ufs_hba *hba)
@@ -5262,7 +5198,7 @@ static struct ufs_dev_quirk ufs_qcom_dev_fixups[] = {
 	  .model = UFS_ANY_MODEL,
 	  .quirk = UFS_DEVICE_QUIRK_PA_HIBER8TIME |
 			UFS_DEVICE_QUIRK_PA_TX_HSG1_SYNC_LENGTH |
-			UFS_DEVICE_QUIRK_DELAY_AFTER_LPM },
+			UFS_DEVICE_QUIRK_DELAY_BEFORE_LPM },
 	{ .wmanufacturerid = UFS_VENDOR_SAMSUNG,
 	  .model = "KLUEG4RHHD-B0G1",
 	  .quirk = UFS_DEVICE_QUIRK_PA_TX_DEEMPHASIS_TUNING },
@@ -5295,7 +5231,7 @@ static struct ufs_dev_quirk ufs_qcom_dev_fixups[] = {
 	  .quirk = UFS_DEVICE_QUIRK_HOST_PA_TACTIVATE },
 	{ .wmanufacturerid = UFS_VENDOR_TOSHIBA,
 	  .model = UFS_ANY_MODEL,
-	  .quirk = UFS_DEVICE_QUIRK_DELAY_AFTER_LPM },
+	  .quirk = UFS_DEVICE_QUIRK_DELAY_BEFORE_LPM },
 	{}
 };
 
@@ -5304,62 +5240,61 @@ static void ufs_qcom_fixup_dev_quirks(struct ufs_hba *hba)
 	ufshcd_fixup_dev_quirks(hba, ufs_qcom_dev_fixups);
 }
 
-/* Resources */
-static const struct ufshcd_res_info ufs_res_info[RES_MAX] = {
-	{.name = "ufs_mem",},
-	{.name = "mcq",},
-	/* Submission Queue DAO */
-	{.name = "mcq_sqd",},
-	/* Submission Queue Interrupt Status */
-	{.name = "mcq_sqis",},
-	/* Completion Queue DAO */
-	{.name = "mcq_cqd",},
-	/* Completion Queue Interrupt Status */
-	{.name = "mcq_cqis",},
-	/* MCQ vendor specific */
-	{.name = "mcq_vs",},
-};
+static void __iomem *ufs_qcom_map_opt_res(struct ufs_hba *hba,
+					  struct platform_device *pdev,
+					  const char *name,
+					  struct resource **out_res)
+{
+	struct resource *r;
+	void __iomem *base;
+
+	r = platform_get_resource_byname(pdev, IORESOURCE_MEM, name);
+	if (!r) {
+		dev_info(hba->dev, "Resource %s not provided\n", name);
+		return NULL;
+	}
+	base = devm_ioremap_resource(hba->dev, r);
+	if (IS_ERR(base))
+		return ERR_CAST(base);
+	if (out_res)
+		*out_res = r;
+	return base;
+}
 
 static int ufs_qcom_mcq_config_resource(struct ufs_hba *hba)
 {
+	struct ufs_qcom_host *host = ufshcd_get_variant(hba);
 	struct platform_device *pdev = to_platform_device(hba->dev);
-	struct ufshcd_res_info *res;
 	struct resource *res_mem, *res_mcq;
-	int i, ret;
+	void __iomem *base;
+	int ret;
 
-	memcpy(hba->res, ufs_res_info, sizeof(ufs_res_info));
+	res_mem = platform_get_resource_byname(pdev, IORESOURCE_MEM, "ufs_mem");
+	if (!res_mem)
+		res_mem = platform_get_resource(pdev, IORESOURCE_MEM, 0);
+	if (!res_mem)
+		return -ENODEV;
+	host->ufs_mem_res = res_mem;
 
-	for (i = 0; i < RES_MAX; i++) {
-		res = &hba->res[i];
-		res->resource = platform_get_resource_byname(pdev,
-							     IORESOURCE_MEM,
-							     res->name);
-		if (!res->resource) {
-			dev_info(hba->dev, "Resource %s not provided\n", res->name);
-			if (i == RES_UFS)
-				return -ENODEV;
-			continue;
-		} else if (i == RES_UFS) {
-			res_mem = res->resource;
-			res->base = hba->mmio_base;
-			continue;
-		}
+	base = ufs_qcom_map_opt_res(hba, pdev, "mcq", NULL);
+	if (IS_ERR(base))
+		return PTR_ERR(base);
+	if (base)
+		hba->mcq_base = base;
 
-		res->base = devm_ioremap_resource(hba->dev, res->resource);
-		if (IS_ERR(res->base)) {
-			dev_err(hba->dev, "Failed to map res %s, err=%d\n",
-					 res->name, (int)PTR_ERR(res->base));
-			ret = PTR_ERR(res->base);
-			res->base = NULL;
-			return ret;
-		}
-	}
+	base = ufs_qcom_map_opt_res(hba, pdev, "mcq_sqd", &host->mcq_sqd_res);
+	if (IS_ERR(base))
+		return PTR_ERR(base);
+	host->mcq_sqd_base = base;
 
-	/* MCQ resource provided in DT */
-	res = &hba->res[RES_MCQ];
+	base = ufs_qcom_map_opt_res(hba, pdev, "mcq_vs", NULL);
+	if (IS_ERR(base))
+		return PTR_ERR(base);
+	host->mcq_vs_base = base;
+
 	/* Bail if MCQ resource is provided */
-	if (res->base)
-		goto out;
+	if (hba->mcq_base)
+		return 0;
 
 	/* Explicitly allocate MCQ resource from ufs_mem */
 	res_mcq = devm_kzalloc(hba->dev, sizeof(*res_mcq), GFP_KERNEL);
@@ -5379,41 +5314,34 @@ static int ufs_qcom_mcq_config_resource(struct ufs_hba *hba)
 		return ret;
 	}
 
-	res->base = devm_ioremap_resource(hba->dev, res_mcq);
-	if (IS_ERR(res->base)) {
+	hba->mcq_base = devm_ioremap_resource(hba->dev, res_mcq);
+	if (IS_ERR(hba->mcq_base)) {
 		dev_err(hba->dev, "MCQ registers mapping failed, err=%d\n",
-			(int)PTR_ERR(res->base));
-		ret = PTR_ERR(res->base);
-		goto ioremap_err;
+			(int)PTR_ERR(hba->mcq_base));
+		ret = PTR_ERR(hba->mcq_base);
+		hba->mcq_base = NULL;
+		remove_resource(res_mcq);
+		return ret;
 	}
 
-out:
-	hba->mcq_base = res->base;
 	return 0;
-ioremap_err:
-	res->base = NULL;
-	remove_resource(res_mcq);
-	return ret;
 }
 
 static int ufs_qcom_op_runtime_config(struct ufs_hba *hba)
 {
-	struct ufshcd_res_info *mem_res, *sqdao_res;
+	struct ufs_qcom_host *host = ufshcd_get_variant(hba);
 	struct ufshcd_mcq_opr_info_t *opr;
 	int i;
 
-	mem_res = &hba->res[RES_UFS];
-	sqdao_res = &hba->res[RES_MCQ_SQD];
-
-	if (!mem_res->base || !sqdao_res->base)
+	if (!host->ufs_mem_res || !host->mcq_sqd_res || !host->mcq_sqd_base)
 		return -EINVAL;
 
 	for (i = 0; i < OPR_MAX; i++) {
 		opr = &hba->mcq_opr[i];
-		opr->offset = sqdao_res->resource->start -
-			      mem_res->resource->start + 0x40 * i;
+		opr->offset = host->mcq_sqd_res->start -
+			      host->ufs_mem_res->start + 0x40 * i;
 		opr->stride = 0x100;
-		opr->base = sqdao_res->base + 0x40 * i;
+		opr->base = host->mcq_sqd_base + 0x40 * i;
 	}
 
 	return 0;
@@ -5427,12 +5355,13 @@ static int ufs_qcom_get_hba_mac(struct ufs_hba *hba)
 static int ufs_qcom_get_outstanding_cqs(struct ufs_hba *hba,
 					unsigned long *ocqs)
 {
-	struct ufshcd_res_info *mcq_vs_res = &hba->res[RES_MCQ_VS];
+	struct ufs_qcom_host *host = ufshcd_get_variant(hba);
+	void __iomem *vs_base = host->mcq_vs_base ? host->mcq_vs_base : hba->mcq_base;
 
-	if (!mcq_vs_res->base)
+	if (!vs_base)
 		return -EINVAL;
 
-	*ocqs = readl(mcq_vs_res->base + UFS_MEM_CQIS_VS);
+	*ocqs = readl(vs_base + UFS_MEM_CQIS_VS);
 
 	return 0;
 }
@@ -5485,7 +5414,7 @@ static int ufs_qcom_config_esi(struct ufs_hba *hba)
 		return ret;
 	}
 
-	msi_lock_descs(hba->dev);
+	__msi_lock_descs(hba->dev);
 	msi_for_each_desc(desc, hba->dev, MSI_DESC_ALL) {
 		ret = devm_request_irq(hba->dev, desc->irq,
 				       ufs_qcom_mcq_esi_handler,
@@ -5497,17 +5426,17 @@ static int ufs_qcom_config_esi(struct ufs_hba *hba)
 			break;
 		}
 	}
-	msi_unlock_descs(hba->dev);
+	__msi_unlock_descs(hba->dev);
 
 	if (ret) {
 		/* Rewind */
-		msi_lock_descs(hba->dev);
+		__msi_lock_descs(hba->dev);
 		msi_for_each_desc(desc, hba->dev, MSI_DESC_ALL) {
 			if (desc == failed_desc)
 				break;
 			devm_free_irq(hba->dev, desc->irq, hba);
 		}
-		msi_unlock_descs(hba->dev);
+		__msi_unlock_descs(hba->dev);
 		platform_device_msi_free_irqs_all(hba->dev);
 	} else {
 		if (host->hw_ver.major == 6)
@@ -5615,6 +5544,7 @@ static const struct ufs_hba_variant_ops ufs_hba_qcom_vops = {
 	.setup_clocks           = ufs_qcom_setup_clocks,
 	.hce_enable_notify      = ufs_qcom_hce_enable_notify,
 	.link_startup_notify    = ufs_qcom_link_startup_notify,
+	.negotiate_pwr_mode	= ufs_qcom_negotiate_pwr_mode,
 	.pwr_change_notify	= ufs_qcom_pwr_change_notify,
 	.hibern8_notify		= ufs_qcom_hibern8_notify,
 	.apply_dev_quirks	= ufs_qcom_apply_dev_quirks,
@@ -5623,7 +5553,6 @@ static const struct ufs_hba_variant_ops ufs_hba_qcom_vops = {
 	.dbg_register_dump	= ufs_qcom_dump_dbg_regs,
 	.device_reset		= ufs_qcom_device_reset,
 	.config_scaling_param   = ufs_qcom_config_scaling_param,
-	.program_key		= ufs_qcom_ice_program_key,
 	.fixup_dev_quirks       = ufs_qcom_fixup_dev_quirks,
 	.mcq_config_resource	= ufs_qcom_mcq_config_resource,
 	.get_hba_mac		= ufs_qcom_get_hba_mac,
@@ -6647,7 +6576,7 @@ static const struct dev_pm_ops ufs_qcom_pm_ops = {
 
 static struct platform_driver ufs_qcom_pltform = {
 	.probe	= ufs_qcom_probe,
-	.remove_new	= ufs_qcom_remove,
+	.remove	= ufs_qcom_remove,
 	.shutdown = ufs_qcom_shutdown,
 	.driver	= {
 		.name	= "ufshcd-qcom",

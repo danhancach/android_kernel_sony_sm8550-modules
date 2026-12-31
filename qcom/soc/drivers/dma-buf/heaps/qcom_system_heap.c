@@ -566,7 +566,7 @@ free_buf_struct:
 	return ERR_PTR(ret);
 }
 
-static long get_pool_size_bytes(struct dma_heap *heap)
+static long __maybe_unused get_pool_size_bytes(struct dma_heap *heap)
 {
 	long total_size = 0;
 	int i;
@@ -580,7 +580,6 @@ static long get_pool_size_bytes(struct dma_heap *heap)
 
 static const struct dma_heap_ops system_heap_ops = {
 	.allocate = system_heap_allocate,
-	.get_pool_size = get_pool_size_bytes,
 };
 
 void qcom_system_heap_create(const char *name, const char *system_alias, bool uncached)

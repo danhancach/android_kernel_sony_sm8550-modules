@@ -4533,7 +4533,7 @@ static struct attribute *lxs_hal_prd_attribute_list[] = {
 	NULL,
 };
 
-static struct bin_attribute *lxs_hal_prd_attribute_bin_list[] = {
+static const struct bin_attribute *const lxs_hal_prd_attribute_bin_list[] = {
 #if defined(__PRD_USE_BIG_ATTR)
 	&ts_bin_attr_rawdata,
 	&ts_bin_attr_base,

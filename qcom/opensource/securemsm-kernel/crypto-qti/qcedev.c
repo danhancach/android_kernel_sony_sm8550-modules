@@ -546,7 +546,7 @@ unsupported:
 	return ret;
 };
 
-void qcedev_offload_cipher_req_cb(void *cookie, unsigned char *icv,
+static void qcedev_offload_cipher_req_cb(void *cookie, unsigned char *icv,
 			      unsigned char *iv, int ret)
 {
 	struct qcedev_cipher_req *areq;
@@ -2934,6 +2934,6 @@ static void qcedev_exit(void)
 
 MODULE_LICENSE("GPL v2");
 MODULE_DESCRIPTION("QTI DEV Crypto driver");
-MODULE_IMPORT_NS(DMA_BUF);
+MODULE_IMPORT_NS("DMA_BUF");
 module_init(qcedev_init);
 module_exit(qcedev_exit);

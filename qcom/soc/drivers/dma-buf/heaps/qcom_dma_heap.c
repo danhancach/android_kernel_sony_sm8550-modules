@@ -171,3 +171,5 @@ static int __init init_heap_driver(void)
 module_init(init_heap_driver);
 
 MODULE_LICENSE("GPL");
+/* Khai bao namespace DMA_BUF_HEAP cho Linux 6.18 */
+MODULE_IMPORT_NS("DMA_BUF_HEAP");

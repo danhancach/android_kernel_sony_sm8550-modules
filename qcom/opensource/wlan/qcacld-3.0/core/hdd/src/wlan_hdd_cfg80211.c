@@ -26571,18 +26571,22 @@ static int __wlan_hdd_change_station(struct wiphy *wiphy,
  */
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 16, 0)) || defined(WITH_BACKPORTS)
 static int wlan_hdd_change_station(struct wiphy *wiphy,
-				   struct net_device *dev,
+				   struct wireless_dev *wdev,
 				   const u8 *mac,
 				   struct station_parameters *params)
 #else
 static int wlan_hdd_change_station(struct wiphy *wiphy,
-				   struct net_device *dev,
+				   struct wireless_dev *wdev,
 				   u8 *mac,
 				   struct station_parameters *params)
 #endif
 {
+	struct net_device *dev = wdev ? wdev->netdev : NULL;
 	int errno;
 	struct osif_vdev_sync *vdev_sync;
+
+	if (!dev)
+		return -EINVAL;
 
 	errno = osif_vdev_sync_op_start(dev, &vdev_sync);
 	if (errno)
@@ -27753,13 +27757,17 @@ static int wlan_hdd_cfg80211_add_key(struct wiphy *wiphy,
 }
 #elif defined(CFG80211_MLO_KEY_OPERATION_SUPPORT)
 static int wlan_hdd_cfg80211_add_key(struct wiphy *wiphy,
-				     struct net_device *ndev,
+				     struct wireless_dev *wdev,
 				     int link_id, u8 key_index, bool pairwise,
 				     const u8 *mac_addr,
 				     struct key_params *params)
 {
+	struct net_device *ndev = wdev ? wdev->netdev : NULL;
 	int errno;
 	struct osif_vdev_sync *vdev_sync;
+
+	if (!ndev)
+		return -EINVAL;
 
 	errno = osif_vdev_sync_op_start(ndev, &vdev_sync);
 	if (errno)
@@ -27925,15 +27933,19 @@ static int wlan_hdd_cfg80211_get_key(struct wiphy *wiphy,
 }
 #elif defined(CFG80211_MLO_KEY_OPERATION_SUPPORT)
 static int wlan_hdd_cfg80211_get_key(struct wiphy *wiphy,
-				     struct net_device *ndev,
+				     struct wireless_dev *wdev,
 				     int link_id, u8 key_index, bool pairwise,
 				     const u8 *mac_addr, void *cookie,
 				     void (*callback)(void *cookie,
 						      struct key_params *)
 				     )
 {
+	struct net_device *ndev = wdev ? wdev->netdev : NULL;
 	int errno;
 	struct osif_vdev_sync *vdev_sync;
+
+	if (!ndev)
+		return -EINVAL;
 
 	errno = osif_vdev_sync_op_start(ndev, &vdev_sync);
 	if (errno)
@@ -28160,12 +28172,16 @@ static int wlan_hdd_cfg80211_del_key(struct wiphy *wiphy,
 }
 #elif defined(CFG80211_MLO_KEY_OPERATION_SUPPORT)
 static int wlan_hdd_cfg80211_del_key(struct wiphy *wiphy,
-				     struct net_device *dev,
+				     struct wireless_dev *wdev,
 				     int link_id, u8 key_index,
 				     bool pairwise, const u8 *mac_addr)
 {
+	struct net_device *dev = wdev ? wdev->netdev : NULL;
 	int errno;
 	struct osif_vdev_sync *vdev_sync;
+
+	if (!dev)
+		return -EINVAL;
 
 	errno = osif_vdev_sync_op_start(dev, &vdev_sync);
 	if (errno)
@@ -28401,11 +28417,15 @@ static int wlan_hdd_cfg80211_set_default_beacon_key(struct wiphy *wiphy,
 }
 #elif defined(CFG80211_MLO_KEY_OPERATION_SUPPORT)
 static int wlan_hdd_cfg80211_set_default_beacon_key(struct wiphy *wiphy,
-						    struct net_device *ndev,
+						    struct wireless_dev *wdev,
 						    int link_id, u8 key_index)
 {
+	struct net_device *ndev = wdev ? wdev->netdev : NULL;
 	int errno;
 	struct osif_vdev_sync *vdev_sync;
+
+	if (!ndev)
+		return -EINVAL;
 
 	errno = osif_vdev_sync_op_start(ndev, &vdev_sync);
 	if (errno)
@@ -28756,11 +28776,15 @@ static int wlan_hdd_set_default_mgmt_key(struct wiphy *wiphy,
 }
 #elif defined(CFG80211_MLO_KEY_OPERATION_SUPPORT)
 static int wlan_hdd_set_default_mgmt_key(struct wiphy *wiphy,
-					 struct net_device *netdev,
+					 struct wireless_dev *wdev,
 					 int link_id, u8 key_index)
 {
+	struct net_device *netdev = wdev ? wdev->netdev : NULL;
 	int errno;
 	struct osif_vdev_sync *vdev_sync;
+
+	if (!netdev)
+		return -EINVAL;
 
 	errno = osif_vdev_sync_op_start(netdev, &vdev_sync);
 	if (errno)
@@ -29227,7 +29251,7 @@ int wlan_hdd_del_station(struct hdd_adapter *adapter, const uint8_t *mac)
 	del_sta.reason_code = WLAN_REASON_DEAUTH_LEAVING;
 
 	return wlan_hdd_cfg80211_del_station(adapter->wdev.wiphy,
-					     adapter->dev, &del_sta);
+					     &adapter->wdev, &del_sta);
 }
 #else
 int wlan_hdd_del_station(struct hdd_adapter *adapter, const uint8_t *mac)
@@ -29272,10 +29296,12 @@ static int _wlan_hdd_cfg80211_del_station(struct wiphy *wiphy,
 
 #ifdef USE_CFG80211_DEL_STA_V2
 int wlan_hdd_cfg80211_del_station(struct wiphy *wiphy,
-				  struct net_device *dev,
+				  struct wireless_dev *wdev,
 				  struct station_del_parameters *param)
 {
-	if (!param)
+	struct net_device *dev = wdev ? wdev->netdev : NULL;
+
+	if (!param || !dev)
 		return -EINVAL;
 
 	return _wlan_hdd_cfg80211_del_station(wiphy, dev, param->mac,
@@ -29381,17 +29407,21 @@ static int __wlan_hdd_cfg80211_add_station(struct wiphy *wiphy,
  */
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(3, 16, 0))
 static int wlan_hdd_cfg80211_add_station(struct wiphy *wiphy,
-					 struct net_device *dev,
-					 const uint8_t *mac,
+					 struct wireless_dev *wdev,
+					 const u8 *mac,
 					 struct station_parameters *params)
 #else
 static int wlan_hdd_cfg80211_add_station(struct wiphy *wiphy,
-					 struct net_device *dev, uint8_t *mac,
+					 struct wireless_dev *wdev, uint8_t *mac,
 					 struct station_parameters *params)
 #endif
 {
+	struct net_device *dev = wdev ? wdev->netdev : NULL;
 	int errno;
 	struct osif_vdev_sync *vdev_sync;
+
+	if (!dev)
+		return -EINVAL;
 
 	errno = osif_vdev_sync_op_start(dev, &vdev_sync);
 	if (errno)

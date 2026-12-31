@@ -33,7 +33,11 @@
 #include <soc/qcom/secure_buffer.h>
 #include <linux/of.h>
 
+#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 13, 0))
+MODULE_IMPORT_NS("DMA_BUF");
+#else
 MODULE_IMPORT_NS(DMA_BUF);
+#endif
 
 #define MSM_AUDIO_ION_PROBED (1 << 0)
 

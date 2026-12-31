@@ -415,13 +415,6 @@ static int ucsi_qti_async_control(struct ucsi *ucsi, u64 command)
 }
 
 
-static int ucsi_qti_sync_control(struct ucsi *ucsi, u64 command)
-{
-	struct ucsi_dev *udev = ucsi_get_drvdata(ucsi);
-
-	return ucsi_qti_glink_write(udev, UCSI_CONTROL, &command,
-				sizeof(command), true);
-}
 
 static int ucsi_qti_read(struct ucsi_dev *udev, unsigned int offset,
 			       void *val, size_t val_len)
@@ -495,6 +488,29 @@ static int ucsi_qti_read_message_in(struct ucsi *ucsi, void *val,
 	struct ucsi_dev *udev = ucsi_get_drvdata(ucsi);
 
 	return ucsi_qti_read(udev, UCSI_MESSAGE_IN, val, val_len);
+}
+
+static int ucsi_qti_sync_control(struct ucsi *ucsi, u64 command, u32 *cci,
+				 void *data, size_t size)
+{
+	struct ucsi_dev *udev = ucsi_get_drvdata(ucsi);
+	int rc;
+
+	rc = ucsi_qti_glink_write(udev, UCSI_CONTROL, &command,
+				sizeof(command), true);
+	if (rc)
+		return rc;
+
+	if (cci) {
+		rc = ucsi_qti_read_cci(ucsi, cci);
+		if (rc)
+			return rc;
+	}
+
+	if (data && cci && (*cci & UCSI_CCI_COMMAND_COMPLETE))
+		rc = ucsi_qti_read_message_in(ucsi, data, size);
+
+	return rc;
 }
 
 static const struct ucsi_operations ucsi_qti_ops = {
