@@ -4,9 +4,10 @@
  */
 
 #include <crypto/algapi.h>
+/* Nap cqhci.h cua qcom/soc truoc sdhci-cqhci.h de tranh trung header mainline */
+#include "cqhci-crypto-qti.h"
 #include "drivers/mmc/host/sdhci-cqhci.h"
 #include "drivers/mmc/host/sdhci-pltfm.h"
-#include "cqhci-crypto-qti.h"
 #include <linux/blk-crypto-profile.h>
 #include <soc/qcom/ice.h>
 

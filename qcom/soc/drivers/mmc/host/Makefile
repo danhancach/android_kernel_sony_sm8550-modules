@@ -3,7 +3,7 @@
 ccflags-y += -I$(src)
 
 obj-$(CONFIG_MMC_CQHCI) += cqhci.o
-cqhci-objs += cqhci-core.o
+cqhci-y += cqhci-core.o
 cqhci-$(CONFIG_MMC_CRYPTO) += cqhci-crypto.o
 cqhci-$(CONFIG_MMC_CRYPTO_QTI) += cqhci-crypto-qti.o
 

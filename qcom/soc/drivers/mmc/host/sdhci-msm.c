@@ -41,9 +41,10 @@
 
 #include <soc/qcom/ice.h>
 
+/* Nap cqhci.h cua qcom/soc truoc sdhci-cqhci.h de tranh trung header mainline */
+#include "cqhci.h"
 #include "drivers/mmc/host/sdhci-cqhci.h"
 #include "drivers/mmc/host/sdhci-pltfm.h"
-#include "cqhci.h"
 #include "drivers/mmc/core/core.h"
 #include <linux/qtee_shmbridge.h>
 
@@ -5544,7 +5545,7 @@ bus_clk_deinit:
 	if (!IS_ERR(msm_host->bus_clk))
 		clk_disable_unprepare(msm_host->bus_clk);
 pltfm_free:
-	sdhci_pltfm_free(pdev);
+	/* Linux 6.18 sdhci_pltfm_init tu giai phong qua devm */
 	return ret;
 }
 
@@ -5610,7 +5611,7 @@ skip_removing_qos:
 		sdhci_msm_bus_get_and_set_vote(host, 0);
 		sdhci_msm_bus_unregister(&pdev->dev, msm_host);
 	}
-	sdhci_pltfm_free(pdev);
+	/* Linux 6.18 sdhci_pltfm_init tu giai phong qua devm */
 }
 
 void sdhci_msm_toggle_dat1_gpio(struct sdio_func *func)
