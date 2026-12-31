@@ -1139,6 +1139,8 @@ int dp_mst_drm_bridge_init(void *data, struct drm_encoder *encoder)
 	bridge->display = display;
 	bridge->base.funcs = &dp_mst_bridge_ops;
 	bridge->base.encoder = encoder;
+	/* Khoi tao refcount cho bridge nhung tinh trong mang mst_bridge */
+	kref_init(&bridge->base.refcount);
 
 	priv = dev->dev_private;
 
