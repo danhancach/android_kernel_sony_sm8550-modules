@@ -9,6 +9,7 @@
 #include <linux/delay.h>
 #include <linux/device.h>
 #include <linux/io.h>
+#include <linux/math64.h>
 #include <linux/module.h>
 #include <linux/mutex.h>
 #include <linux/of.h>
@@ -16,6 +17,7 @@
 #include <linux/seq_file.h>
 #include <linux/slab.h>
 #include <linux/string.h>
+#include <linux/sysfs.h>
 #include <linux/uaccess.h>
 
 #include <linux/soc/qcom/qcom_aoss.h>
@@ -171,6 +173,8 @@ struct stats_drvdata {
 	struct mutex lock;
 	struct qmp *qmp;
 	ktime_t ddr_freqsync_msg_time;
+	const struct subsystem_data *ss_list[ARRAY_SIZE(subsystems)];
+	int num_ss;
 };
 
 static struct stats_drvdata *drv;
@@ -1075,11 +1079,14 @@ static void qcom_create_soc_sleep_stat_files(struct dentry *root, void __iomem *
 }
 
 static void qcom_create_subsystem_stat_files(struct dentry *root,
+					     struct stats_drvdata *sdrv,
 					     const struct stats_config *config,
 					     struct device_node *node)
 {
 	int i, j, n_subsystems;
 	const char *name;
+
+	sdrv->num_ss = 0;
 
 	if (!config->subsystem_stats_in_smem)
 		return;
@@ -1096,11 +1103,105 @@ static void qcom_create_subsystem_stat_files(struct dentry *root,
 				debugfs_create_file(subsystems[j].name, 0400, root,
 						    (void *)&subsystems[j],
 						    &qcom_subsystem_sleep_stats_fops);
+				if (sdrv->num_ss < ARRAY_SIZE(sdrv->ss_list))
+					sdrv->ss_list[sdrv->num_ss++] = &subsystems[j];
 				break;
 			}
 		}
 	}
 }
+
+/* Chuyen doi so tick bo dem arch timer sang mili-giay cho sysfs PowerStats */
+static u64 qcom_ticks_to_ms(u64 ticks)
+{
+	u32 freq = arch_timer_get_cntfrq();
+
+	if (!freq)
+		return 0;
+
+	if (freq >= 1000 && (freq % 1000 == 0))
+		return div_u64(ticks, freq / 1000);
+
+	return mul_u64_u32_div(ticks, 1000, freq);
+}
+
+static int qcom_emit_sleep_stat(char *buf, int len, const char *name,
+				const struct sleep_stats *stat)
+{
+	u64 accumulated = stat->accumulated;
+
+	if (stat->last_entered_at > stat->last_exited_at)
+		accumulated += arch_timer_read_counter() - stat->last_entered_at;
+
+	return sysfs_emit_at(buf, len, "%s %u %llu %llu %llu\n",
+			     name, stat->count,
+			     qcom_ticks_to_ms(stat->last_entered_at),
+			     qcom_ticks_to_ms(stat->last_exited_at),
+			     qcom_ticks_to_ms(accumulated));
+}
+
+static ssize_t soc_sleep_stats_show(struct device *dev,
+				    struct device_attribute *attr, char *buf)
+{
+	struct stats_drvdata *sdrv = dev_get_drvdata(dev);
+	char stat_type[sizeof(u32) + 1] = {0};
+	struct sleep_stats stat;
+	int i, len = 0;
+
+	if (!sdrv || !sdrv->d || !sdrv->config)
+		return -ENODEV;
+
+	for (i = 0; i < sdrv->config->num_records; i++) {
+		memcpy_fromio(&stat, sdrv->d[i].base, sizeof(stat));
+		memset(stat_type, 0, sizeof(stat_type));
+		get_sleep_stat_name(stat.stat_type, stat_type);
+		if (!stat_type[0])
+			continue;
+
+		len += qcom_emit_sleep_stat(buf, len, stat_type, &stat);
+	}
+
+	return len;
+}
+static DEVICE_ATTR_RO(soc_sleep_stats);
+
+static ssize_t subsystem_sleep_stats_show(struct device *dev,
+					  struct device_attribute *attr,
+					  char *buf)
+{
+	struct stats_drvdata *sdrv = dev_get_drvdata(dev);
+	const struct subsystem_data *ss;
+	struct sleep_stats *stat;
+	int i, len = 0;
+
+	if (!sdrv)
+		return -ENODEV;
+
+	for (i = 0; i < sdrv->num_ss; i++) {
+		ss = sdrv->ss_list[i];
+		stat = qcom_smem_get(ss->pid, ss->smem_item, NULL);
+		if (IS_ERR(stat)) {
+			/* Van giu ten subsystem de PowerStats HAL dang ky du entity luc boot som */
+			len += sysfs_emit_at(buf, len, "%s 0 0 0 0\n", ss->name);
+			continue;
+		}
+
+		len += qcom_emit_sleep_stat(buf, len, ss->name, stat);
+	}
+
+	return len;
+}
+static DEVICE_ATTR_RO(subsystem_sleep_stats);
+
+static struct attribute *qcom_stats_attrs[] = {
+	&dev_attr_soc_sleep_stats.attr,
+	&dev_attr_subsystem_sleep_stats.attr,
+	NULL,
+};
+
+static const struct attribute_group qcom_stats_attr_group = {
+	.attrs = qcom_stats_attrs,
+};
 
 static int qcom_stats_probe(struct platform_device *pdev)
 {
@@ -1133,7 +1234,7 @@ static int qcom_stats_probe(struct platform_device *pdev)
 
 	root = debugfs_create_dir("qcom_stats", NULL);
 
-	qcom_create_subsystem_stat_files(root, config, pdev->dev.of_node);
+	qcom_create_subsystem_stat_files(root, drv, config, pdev->dev.of_node);
 	qcom_create_soc_sleep_stat_files(root, reg, d, config);
 	qcom_create_ddr_stat_files(root, reg, d, config);
 	qcom_create_island_stat_files(root, reg, d, config);
@@ -1144,6 +1245,12 @@ static int qcom_stats_probe(struct platform_device *pdev)
 	drv->root = root;
 	drv->ddr_freqsync_msg_time = 0;
 	mutex_init(&drv->lock);
+
+	platform_set_drvdata(pdev, drv);
+
+	ret = sysfs_create_group(&pdev->dev.kobj, &qcom_stats_attr_group);
+	if (ret)
+		goto fail_sysfs;
 
 	ret = qcom_create_stats_device(drv);
 	if (ret)
@@ -1186,8 +1293,6 @@ static int qcom_stats_probe(struct platform_device *pdev)
 		goto fail;
 	}
 
-	platform_set_drvdata(pdev, drv);
-
 	return 0;
 
 fail:
@@ -1196,6 +1301,8 @@ fail:
 	cdev_del(&drv->stats_cdev);
 	unregister_chrdev_region(drv->dev_no, 1);
 fail_create_stats_device:
+	sysfs_remove_group(&pdev->dev.kobj, &qcom_stats_attr_group);
+fail_sysfs:
 	debugfs_remove_recursive(drv->root);
 	return ret;
 }
@@ -1204,6 +1311,7 @@ static void qcom_stats_remove(struct platform_device *pdev)
 {
 	struct stats_drvdata *drv = platform_get_drvdata(pdev);
 
+	sysfs_remove_group(&pdev->dev.kobj, &qcom_stats_attr_group);
 	device_destroy(drv->stats_class, drv->dev_no);
 	class_destroy(drv->stats_class);
 	cdev_del(&drv->stats_cdev);
