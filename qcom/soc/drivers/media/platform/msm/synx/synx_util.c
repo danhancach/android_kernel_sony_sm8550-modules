@@ -581,8 +581,13 @@ struct synx_handle_coredata *synx_util_acquire_handle(
 	mutex_lock(&client->synx_table_lock[idx]);
 	synx_data = &client->synx_table[idx];
 	if (!synx_data->synx_obj) {
-		pr_err("[sess: %u] invalid object handle %d\n",
-			client->id, h_synx);
+		/* Slot rong h_synx=0 tu UMD chi ghi debug tranh spam log */
+		if (!h_synx)
+			pr_debug("[sess: %u] invalid object handle %d\n",
+				client->id, h_synx);
+		else
+			pr_err_ratelimited("[sess: %u] invalid object handle %d\n",
+				client->id, h_synx);
 	} else if (synx_data->handle != h_synx) {
 		pr_err("[sess: %u] stale object handle %d\n",
 			client->id, h_synx);
@@ -619,8 +624,13 @@ int synx_util_update_handle(struct synx_client *client,
 		mutex_lock(&client->synx_table_lock[idx]);
 		synx_data = &client->synx_table[idx];
 		if (!synx_data->synx_obj) {
-			pr_err("[sess: %u] invalid object handle %d\n",
-				client->id, h_synx);
+			/* Slot rong h_synx=0 tu UMD chi ghi debug tranh spam log */
+			if (!h_synx)
+				pr_debug("[sess: %u] invalid object handle %d\n",
+					client->id, h_synx);
+			else
+				pr_err_ratelimited("[sess: %u] invalid object handle %d\n",
+					client->id, h_synx);
 			rc = -EINVAL;
 		} else if (synx_data->handle != h_synx) {
 			pr_err("[sess: %u] stale object handle %d\n",
